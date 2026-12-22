@@ -29,7 +29,7 @@ $dlscalc_serr = $dlscalc_s['err'] ?? '';
 get_header();
 dlscalc_tool_page_open(
 	'Net Run Rate Calculator (NRR Calculator Cricket)',
-	'Work out net run rate across any number of matches, with the all-out rule built in. Then fill in your points table to see exactly how big a win your team needs to move above a rival.'
+	'Work out net run rate across up to 30 matches, with the all-out rule built in. Then fill in your points table to see exactly how big a win your team needs to move above a rival.'
 );
 ?>
 <div class="tabs js-only noprint" role="group" aria-label="Calculator mode">

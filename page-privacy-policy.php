@@ -13,17 +13,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 dlscalc_trust_page_open( 'Privacy Policy', 'Last updated ' . dlscalc_updated_date( 'j F Y' ) );
 ?>
-<p>DLSCalc (dlscalculator.com) is a free set of cricket calculators run by Ch Alee. This page explains what data the site handles. In short: the calculators work in your browser, there are no accounts, we store nothing you type, and we use Google Analytics to count visits.</p>
+<p>DLSCalc (dlscalculator.com) is a free set of cricket calculators run by Ch Alee. This page explains what data the site handles. In short: the calculators work in your browser, there are no accounts, we keep no database of what you type, and we use Google Analytics to count visits.</p>
 
 <h2 id="who">Who runs the site</h2>
 <p>DLSCalc is run by Ali Ahmad Chaudhry, who writes as Ch Alee, a cricketer and tournament organiser in Pakistan. He decides how the site handles data and is the person to contact about it (the "controller" under data protection laws such as the GDPR). Email <?php echo dlscalc_contact_link( 'Privacy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the helper. ?>.</p>
 
 <h2 id="calculators">What happens to the numbers you enter</h2>
-<p>Every calculation runs on your own device. Scores, overs, points tables and team names stay in your browser. When you press Calculate without JavaScript, or open a shared result link, the inputs travel in the page address to our server so it can show the result; they are not stored in a database or linked to you. Like the address of any page, a result link, including any team names in it, appears in the server logs described below.</p>
+<p>Calculations run on your own device as you type, and nothing is sent to us while you do. The page also puts your inputs in its address, so that you can share or reload the result. When you reload that address, open a shared result link or press Calculate without JavaScript, the inputs travel in the address to our server so it can show the result; they are not stored in a database or linked to you. Like the address of any page, it then appears, with any team names in it, in the server logs described below.</p>
 <p>Result links contain your inputs in the address. Anyone you send a link to can see those inputs, so share links only with people you want to see them.</p>
 
 <h2 id="local-storage">Data saved on your device</h2>
-<p>The net run rate calculator's points table and the live DLS par tracker save your latest entries in your browser's local storage, so they are still there when you come back. This data never leaves your device. You can clear it with the "Start a new match" or reset buttons, or by clearing your browser's site data.</p>
+<p>The net run rate calculator's points table and the live DLS par tracker save your latest entries in your browser's local storage, so they are still there when you come back. This saved copy stays on your device. You can clear it with the "Start a new match" or reset buttons, or by clearing your browser's site data.</p>
 <p>So that the calculators still open without a signal, your browser also keeps an offline copy of the site's pages and files (about half a megabyte), managed by a small script called a service worker. It holds only the site's own pages, never what you type, and it is removed when you clear the site's data.</p>
 
 <h2 id="cookies">Cookies</h2>
@@ -31,7 +31,7 @@ dlscalc_trust_page_open( 'Privacy Policy', 'Last updated ' . dlscalc_updated_dat
 <p>You can block or delete cookies in your browser settings, or install the <a href="https://tools.google.com/dlpage/gaoptout" rel="nofollow noopener">Google Analytics opt-out browser add-on</a>. The calculators work the same either way.</p>
 
 <h2 id="analytics">Google Analytics</h2>
-<p>To learn which calculators and guides people use, the site uses Google Analytics 4, a service of Google. It records things like the pages you open, how you reached the site, your browser and device type, and your approximate location (country or city). Google Analytics does not log or store IP addresses. The numbers you type into the calculators are not sent to Google Analytics, although the address of a result link, which contains its inputs, is recorded like any other page address.</p>
+<p>To learn which calculators and guides people use, the site uses Google Analytics 4, a service of Google. It records things like the pages you open, how you reached the site, your browser and device type, and your approximate location (country or city). Google Analytics does not log or store IP addresses. The numbers and team names you enter are not part of what we send to Google Analytics: page addresses are recorded without the calculator inputs.</p>
 <p>We see this information only as totals and reports, and use it only to improve the site. Analytics data is kept for up to 14 months. Google processes it under its own <a href="https://policies.google.com/privacy" rel="nofollow noopener">privacy policy</a> and may process it on servers outside your country. Google explains <a href="https://policies.google.com/technologies/partner-sites" rel="nofollow noopener">how it uses data from sites that use its services</a>.</p>
 
 <h2 id="logs">Server logs and hosting</h2>

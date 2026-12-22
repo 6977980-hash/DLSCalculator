@@ -9,6 +9,9 @@
 	if (!NRR) {
 		return;
 	}
+	// The browser's own replaceState, taken before gtag.js wraps it: through the wrapper every edit
+	// would reach Google Analytics as a page view with the inputs in its address (audit F112).
+	var setUrl = history.replaceState.bind(history);
 	var $ = function (sel, root) { return (root || document).querySelector(sel); };
 	var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 	var out = function (key) { return $('[data-out="' + key + '"]'); };
@@ -94,9 +97,11 @@
 				box.removeChild(row);
 			}
 		});
-		items.forEach(function (item) {
+		items.forEach(function (item, i) {
 			var row = spare.cloneNode(true);
 			row.classList.remove('mrow--spare', 'trow--spare');
+			// Numbered names (x_rf[0]) as the server prints them.
+			$$('[name]', row).forEach(function (el) { el.name = el.name.replace(/\[\d+\]/, '[' + i + ']'); });
 			fill(row, item);
 			box.insertBefore(row, spare);
 		});
@@ -120,12 +125,14 @@
 		var blank = spare.cloneNode(true);
 		blank.classList.remove('mrow--spare', 'trow--spare');
 		box.removeChild(spare);
-		var add = box.closest('form').querySelector('[data-add]');
+		var add = box.closest('form').querySelector('[data-add]'), addLabel = add.textContent;
 		var renumber = function () {
 			$$('.mrow__n', box).forEach(function (n, i) {
 				n.textContent = String(i + 1);
 			});
-			add.hidden = box.children.length >= max;
+			// At the limit the button says why it stops working instead of vanishing (audit F116).
+			add.disabled = box.children.length >= max;
+			add.textContent = add.disabled ? 'Limit reached: ' + max : addLabel;
 		};
 		var wire = function (row) {
 			$('[data-remove]', row).addEventListener('click', function () {
@@ -178,6 +185,8 @@
 		var KEY = 'dlscalc-nrr';
 		// A return visit with no inputs in the address opens the table saved on this device. Only the
 		// page's own keys count: fbclid, utm_source and the like from a shared link do not (audit F67).
+		// Only the address changes and the form is filled from it below: loading the page again would
+		// send the saved table to the server (audit F112).
 		var own = ['u', 'q', 'x', 't', 'y', 'v', 'o', 'k', 'e', 'h', 'd', 'z', 'x_rf[]', 't_n[]'];
 		var inLink = location.search.replace(/^\?/, '').split('&').map(function (kv) {
 			var k = kv.split('=')[0];
@@ -189,9 +198,9 @@
 		});
 		if (!own.some(function (k) { return inLink.indexOf(k) > -1; })) {
 			var saved = store.get(KEY);
-			if (saved) {
-				location.replace(location.pathname + '?' + saved + location.hash);
-				return;
+			if (saved && window.URLSearchParams) {
+				setUrl(null, '', location.pathname + '?' + saved + location.hash);
+				calcForm.setAttribute('data-plain', '');
 			}
 		}
 		var matchBox = $('[data-rows="x"]', calcForm), teamBox = $('[data-rows="t"]', tableForm);
@@ -358,7 +367,7 @@
 			// Result permalink and the copy kept on this device.
 			var q = query(p);
 			if (!first) {
-				history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+				setUrl(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
 				store.set(KEY, q);
 			}
 			var wa = $$('[data-out="wa"]');
@@ -405,16 +414,16 @@
 	/* Run rate page ------------------------------------------------------------------------ */
 
 	function runRatePage(form, conv) {
-		var got = linked(form, ['u', 'n', 't', 'r', 'o']);
+		var got = linked(form, ['u', 'n', 't', 'r', 'o', 'k']);
 		if (got) {
 			// Fields left out of a link are blank, as on the server, so a link without the target is an error, not 181 (audit F69).
-			['u', 'n', 't', 'r', 'o'].forEach(function (k) { setField(form, k, got(k) === null ? '' : got(k)); });
+			['u', 'n', 't', 'r', 'o', 'k'].forEach(function (k) { setField(form, k, got(k) === null ? '' : got(k)); });
 		}
 		var params = function () {
 			var u = $('[name="u"]:checked', form);
 			return {
 				u: u ? u.value : 'c', n: form.elements.n.value.trim(), t: form.elements.t.value.trim(),
-				r: form.elements.r.value.trim(), o: form.elements.o.value.trim()
+				r: form.elements.r.value.trim(), o: form.elements.o.value.trim(), k: form.elements.k.value.trim()
 			};
 		};
 		var first = true;
@@ -431,7 +440,7 @@
 			}).join('');
 			if (!first) {
 				var q = query(p);
-				history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + '#result');
+				setUrl(null, '', location.pathname + (q ? '?' + q : '') + '#result');
 			}
 			var msg = r.err ? 'Run rate calculator:' : (r.mode === 'c' && r.state === 'on' ? 'Need ' + r.need + ' off ' + r.left + ' balls: required rate ' + r.rrr + ', current ' + r.crr + '.' : r.label + ': ' + r.big + '. ' + r.line + '.');
 			out('wa').href = 'https://wa.me/?text=' + encodeURIComponent(msg + ' ' + link(p));
@@ -510,7 +519,7 @@
 			}).join('');
 			if (!first) {
 				var q = query(p);
-				history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + '#result');
+				setUrl(null, '', location.pathname + (q ? '?' + q : '') + '#result');
 			}
 			var msg = r.err ? title + ' calculator:' : r.label + ': ' + r.big + '. ' + r.line + '.';
 			out('wa').href = 'https://wa.me/?text=' + encodeURIComponent(msg + ' ' + link(p));

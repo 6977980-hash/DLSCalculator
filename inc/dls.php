@@ -316,6 +316,7 @@ function dlscalc_dls_innings( $start_b, $stops, $label, $key ) {
 		'steps'  => $steps,
 		'allot'  => $allot,
 		'lastAt' => $last ? $last['at'] : 0,
+		'lastW'  => $last ? $last['w'] : 0,
 		'ended'  => $last && $last['at'] >= $allot,
 	);
 }
@@ -364,9 +365,16 @@ function dlscalc_dls_match( $o ) {
 	$formula  = $b['R'] <= $a['R']
 		? 'R2 is not more than R1, so par = ' . $o['S'] . ' × ' . dlscalc_dls_f1( $b['R'] ) . ' ÷ ' . dlscalc_dls_f1( $a['R'] ) . ' = ' . dlscalc_dls_f2( $raw )
 		: 'R2 is more than R1, so par = ' . $o['S'] . ' + ' . dlscalc_dls_num( $o['G'] ) . ' × (' . dlscalc_dls_f1( $b['R'] ) . ' − ' . dlscalc_dls_f1( $a['R'] ) . ') ÷ 100 = ' . dlscalc_dls_f2( $raw );
-	$result   = $b['ended']
-		? 'Team 2 wins if they scored more than ' . $par . ' and the match is tied on ' . $par . '.'
-		: 'Target = ' . $par . ' + 1 = ' . ( $par + 1 ) . '.';
+	// Too few overs for a result: the par or target cannot decide the match (audit F111).
+	$min_b = dlscalc_dls_min_balls( $o['N'], $o['F'] ?? '' );
+	$nr    = $min_b && ( $b['ended'] ? $b['lastAt'] : $b['allot'] ) < $min_b;
+	if ( $b['ended'] ) {
+		$result = $nr
+			? 'Team 2 faced fewer than ' . dlscalc_dls_overs( $min_b ) . ' overs, so this par does not decide the match.'
+			: 'Team 2 wins if they scored more than ' . $par . ' and the match is tied on ' . $par . '.';
+	} else {
+		$result = 'Target = ' . $par . ' + 1 = ' . ( $par + 1 ) . '.';
+	}
 	$formula .= ', rounded down to ' . $base . '.' . ( $pen ? '' : ' ' . $result );
 	$steps    = array_merge( $a['steps'], array( 'Team 1 resources, R1 = ' . dlscalc_dls_f1( $a['R'] ) . '%.' ) );
 	if ( ! empty( $o['note'] ) ) {
@@ -377,9 +385,8 @@ function dlscalc_dls_match( $o ) {
 		$steps[] = 'Team 1 was awarded ' . $pen . ' penalty ' . ( 1 === $pen ? 'run' : 'runs' ) . ' during the chase, so the par score and every par in the table go up by ' . $pen . ' (ICC DLS rules, section 6.2): par = ' . $base . ' + ' . $pen . ' = ' . $par . '. ' . $result;
 	}
 
-	$min_b = dlscalc_dls_min_balls( $o['N'], $o['F'] ?? '' );
-	$warn  = '';
-	if ( $min_b && ( $b['ended'] ? $b['lastAt'] : $b['allot'] ) < $min_b ) {
+	$warn = '';
+	if ( $nr ) {
 		$warn = 'Team 2 ' . ( $b['ended'] ? 'faced' : 'can face' ) . ' fewer than ' . dlscalc_dls_overs( $min_b ) . ' overs, so under ICC rules there is no result unless the match was already decided.';
 	}
 	// A common slip: Team 1's innings was cut but Team 2 keeps the full overs (audit F39).
@@ -403,6 +410,7 @@ function dlscalc_dls_match( $o ) {
 		'steps'  => $steps,
 		'warn'   => $warn,
 		'min'    => $min_b,
+		'nr'     => $nr,
 		'rows'   => dlscalc_dls_par_rows( $o['S'], $a['R'], $o['G'], $b, $pen, $min_b ),
 	);
 }
@@ -419,7 +427,8 @@ function dlscalc_dls_num( $x ) {
 
 /**
  * Par after each completed over left in the chase, for 0 to 9 wickets down. Rows before the minimum
- * overs for a result are marked nr: if play ends there, there is no result (audit F74).
+ * overs for a result are marked nr: if play ends there, there is no result (audit F74). A cell is
+ * null when Team 2 has already lost more wickets than its column (audit F114).
  *
  * @param int   $s  Team 1 score.
  * @param float $r1 Team 1 resources.
@@ -427,7 +436,7 @@ function dlscalc_dls_num( $x ) {
  * @param array $b  Team 2 innings.
  * @param int   $p  Penalty runs to Team 1 during the chase, added to every par.
  * @param int   $min_b Fewest balls Team 2 must face for a result (0: no minimum).
- * @return array<int, array{over: int, cells: int[], nr: bool}>
+ * @return array<int, array{over: int, cells: array<int, int|null>, nr: bool}>
  */
 function dlscalc_dls_par_rows( $s, $r1, $g, $b, $p = 0, $min_b = 0 ) {
 	$rows = array();
@@ -437,7 +446,7 @@ function dlscalc_dls_par_rows( $s, $r1, $g, $b, $p = 0, $min_b = 0 ) {
 	for ( $ov = max( 1, (int) ceil( $b['lastAt'] / 6 ) ); $ov * 6 < $b['allot']; $ov++ ) {
 		$cells = array();
 		for ( $w = 0; $w < 10; $w++ ) {
-			$cells[] = dlscalc_dls_floor( dlscalc_dls_scale( $s, dlscalc_dls_r1( $b['R'] - dlscalc_dls_res( $b['allot'] - $ov * 6, $w ) ), $r1, $g ) ) + $p;
+			$cells[] = $w < $b['lastW'] ? null : dlscalc_dls_floor( dlscalc_dls_scale( $s, dlscalc_dls_r1( $b['R'] - dlscalc_dls_res( $b['allot'] - $ov * 6, $w ) ), $r1, $g ) ) + $p;
 		}
 		$rows[] = array(
 			'over'  => $ov,
@@ -449,17 +458,22 @@ function dlscalc_dls_par_rows( $s, $r1, $g, $b, $p = 0, $min_b = 0 ) {
 }
 
 /**
- * Note under a par table whose first rows come before the minimum overs (audit F74), or ''. As nrNote() in the JS engine.
+ * Note under a par table whose first rows come before the minimum overs (audit F74) or whose first
+ * columns are no longer possible (audit F114), or ''. As nrNote() in the JS engine.
  *
  * @param array $r Engine result.
  * @return string
  */
 function dlscalc_dls_nr_note( $r ) {
-	if ( ! empty( $r['err'] ) || empty( $r['rows'] ) || empty( $r['rows'][0]['nr'] ) ) {
+	if ( ! empty( $r['err'] ) || empty( $r['rows'] ) ) {
 		return '';
 	}
+	$dash = null === end( $r['rows'] )['cells'][0] ? 'Dash: more wickets are already lost.' : '';
+	if ( empty( $r['rows'][0]['nr'] ) ) {
+		return $dash;
+	}
 	$o = dlscalc_dls_overs( $r['min'] );
-	return 'Grey rows: no result. If play ends before Team 2 has faced ' . $o . ' overs, there is no result under ICC rules, so the par only counts from over ' . $o . '.';
+	return ( $dash ? $dash . ' ' : '' ) . 'Grey rows: no result. If play ends before Team 2 has faced ' . $o . ' overs, there is no result under ICC rules, so the par only counts from over ' . $o . '.';
 }
 
 /**
@@ -766,6 +780,9 @@ function dlscalc_dls_live( $p ) {
 		} elseif ( 10 === $w || $at === $base['allot'] ) {
 			$e['state'] = $runs === $base['par'] ? 'tied' : 'lost';
 			$e['par']   = $base['par'];
+			// The whole chase was shorter than the minimum, so only a side bowled out decides it (audit F111).
+			$e['nr']   = $base['nr'] && $w < 10;
+			$e['warn'] = $e['nr'] ? $base['warn'] : '';
 		} else {
 			$now        = dlscalc_dls_match(
 				array(
@@ -787,11 +804,20 @@ function dlscalc_dls_live( $p ) {
 			$e['state'] = 'on';
 			$e['par']   = $now['par'];
 			$e['warn']  = $now['warn'];
+			$e['nr']    = $now['nr'];
 		}
 		$e['diff'] = $runs - $e['par'];
 		$log[]     = $e;
 		$last      = $e;
 		$last_name = $name;
+	}
+	// Columns below the wickets already down are no longer possible in the overs to come (audit F114).
+	foreach ( $base['rows'] as $i => $row ) {
+		if ( $last && $row['over'] * 6 >= $last['at'] ) {
+			foreach ( $row['cells'] as $w => $cell ) {
+				$base['rows'][ $i ]['cells'][ $w ] = $w < $last['w'] ? null : $cell;
+			}
+		}
 	}
 	$base['log']      = $log;
 	$base['nowSteps'] = $now ? array_slice( $now['steps'], -3 ) : array();

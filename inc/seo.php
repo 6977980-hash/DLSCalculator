@@ -83,7 +83,7 @@ function dlscalc_seo_pages() {
 		),
 		'privacy-policy'             => array(
 			'title'       => 'Privacy Policy | DLSCalc',
-			'description' => 'How DLSCalc handles data: the calculators run in your browser, nothing you type is stored, and your rights under data protection law.',
+			'description' => 'How DLSCalc handles data: calculators run in your browser, result links carry your inputs, what Google Analytics records, and your rights.',
 		),
 		'terms'                      => array(
 			'title'       => 'Terms and Disclaimer | DLSCalc',

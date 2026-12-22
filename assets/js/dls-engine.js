@@ -232,7 +232,7 @@
 			}
 		}
 		var last = stops.length ? stops[stops.length - 1] : null;
-		return { R: r1(R), steps: steps, allot: allot, lastAt: last ? last.at : 0, ended: !!last && last.at >= allot };
+		return { R: r1(R), steps: steps, allot: allot, lastAt: last ? last.at : 0, lastW: last ? last.w : 0, ended: !!last && last.at >= allot };
 	}
 
 	/**
@@ -270,7 +270,10 @@
 		var formula = b.R <= a.R ?
 			'R2 is not more than R1, so par = ' + o.S + ' × ' + f1(b.R) + ' ÷ ' + f1(a.R) + ' = ' + f2(raw) :
 			'R2 is more than R1, so par = ' + o.S + ' + ' + o.G + ' × (' + f1(b.R) + ' − ' + f1(a.R) + ') ÷ 100 = ' + f2(raw);
-		var result = b.ended ?
+		// Too few overs for a result: the par or target cannot decide the match (audit F111).
+		var minB = minBalls(o.N, o.F), nr = !!minB && (b.ended ? b.lastAt : b.allot) < minB;
+		var result = b.ended && nr ?
+			'Team 2 faced fewer than ' + overs(minB) + ' overs, so this par does not decide the match.' : b.ended ?
 			'Team 2 wins if they scored more than ' + par + ' and the match is tied on ' + par + '.' :
 			'Target = ' + par + ' + 1 = ' + (par + 1) + '.';
 		var penalty = P ? 'Team 1 was awarded ' + P + ' penalty ' + (P === 1 ? 'run' : 'runs') + ' during the chase, so the par score and every par in the table go up by ' + P + ' (ICC DLS rules, section 6.2): par = ' + base + ' + ' + P + ' = ' + par + '. ' + result : '';
@@ -284,8 +287,8 @@
 			steps.push(penalty);
 		}
 
-		var minB = minBalls(o.N, o.F), warn = '';
-		if (minB && (b.ended ? b.lastAt : b.allot) < minB) {
+		var warn = '';
+		if (nr) {
 			warn = 'Team 2 ' + (b.ended ? 'faced' : 'can face') + ' fewer than ' + overs(minB) + ' overs, so under ICC rules there is no result unless the match was already decided.';
 		}
 		// A common slip: Team 1's innings was cut but Team 2 keeps the full overs (audit F39).
@@ -294,14 +297,15 @@
 		}
 		return {
 			N: o.N, F: o.F || '', S: o.S, G: o.G, M: o.M, R1: a.R, R2: b.R, raw: c2(raw), par: par, target: par + 1,
-			allot: b.allot, lastAt: b.lastAt, ended: b.ended, steps: steps, warn: warn, min: minB, rows: parRows(o.S, a.R, o.G, b, P, minB)
+			allot: b.allot, lastAt: b.lastAt, ended: b.ended, steps: steps, warn: warn, min: minB, nr: nr, rows: parRows(o.S, a.R, o.G, b, P, minB)
 		};
 	}
 
 	/**
 	 * Par after each completed over left in the chase, for 0 to 9 wickets down, plus penalty runs P.
 	 * Rows before the minimum overs for a result (minB balls, see minBalls()) are marked nr: if play
-	 * ends there, there is no result, so their par decides nothing (audit F74).
+	 * ends there, there is no result, so their par decides nothing (audit F74). A cell is null when
+	 * Team 2 has already lost more wickets than its column (audit F114).
 	 */
 	function parRows(S, R1, G, b, P, minB) {
 		var rows = [];
@@ -311,7 +315,7 @@
 		for (var ov = Math.max(1, Math.ceil(b.lastAt / 6)); ov * 6 < b.allot; ov++) {
 			var cells = [];
 			for (var w = 0; w < 10; w++) {
-				cells.push(floorPar(scale(S, r1(b.R - res(b.allot - ov * 6, w)), R1, G)) + (P || 0));
+				cells.push(w < b.lastW ? null : floorPar(scale(S, r1(b.R - res(b.allot - ov * 6, w)), R1, G)) + (P || 0));
 			}
 			rows.push({ over: ov, cells: cells, nr: ov * 6 < (minB || 0) });
 		}
@@ -336,15 +340,43 @@
 	}
 
 	/**
-	 * Note under a par table whose first rows come before the minimum overs (audit F74), or ''.
-	 * PHP: dlscalc_dls_nr_note().
+	 * Note under a par table whose first rows come before the minimum overs (audit F74) or whose
+	 * first columns are no longer possible (audit F114), or ''. PHP: dlscalc_dls_nr_note().
 	 */
 	function nrNote(r) {
-		if (!r.rows || !r.rows.length || !r.rows[0].nr) {
+		if (!r.rows || !r.rows.length) {
 			return '';
 		}
+		var dash = r.rows[r.rows.length - 1].cells[0] === null ? 'Dash: more wickets are already lost.' : '';
+		if (!r.rows[0].nr) {
+			return dash;
+		}
 		var o = overs(r.min);
-		return 'Grey rows: no result. If play ends before Team 2 has faced ' + o + ' overs, there is no result under ICC rules, so the par only counts from over ' + o + '.';
+		return (dash ? dash + ' ' : '') + 'Grey rows: no result. If play ends before Team 2 has faced ' + o + ' overs, there is no result under ICC rules, so the par only counts from over ' + o + '.';
+	}
+
+	/** Words around the headline number: { label, big, line, word }. PHP: dlscalc_dls_headline(). */
+	function headline(r) {
+		if (r.err) {
+			return { label: 'Team 2 revised target', big: '–', line: 'Check the inputs.', word: false };
+		}
+		if (r.ended) {
+			return r.nr ?
+				{ label: 'Match ended', big: 'No result', line: 'Team 2 faced ' + overs(r.lastAt) + ' of the ' + overs(r.min) + ' overs needed, so the par of ' + r.par + ' does not decide the match.', word: true } :
+				{ label: 'Match ended: Team 2 par score', big: String(r.par), line: 'Team 2 wins with more than ' + r.par + ' and ties on ' + r.par + '.', word: false };
+		}
+		return {
+			label: 'Team 2 revised target', big: String(r.target), word: false,
+			line: r.nr ? 'in ' + overs(r.allot) + ' overs, but a result needs at least ' + overs(r.min) : 'to win in ' + overs(r.allot) + ' overs; ' + r.par + ' ties'
+		};
+	}
+
+	/** Result in one sentence for sharing; what: "DLS" or "T20 DLS". PHP: dlscalc_dls_share_text(). */
+	function shareLine(r, what) {
+		if (r.ended) {
+			return r.nr ? what + ': no result, Team 2 faced fewer than ' + overs(r.min) + ' overs.' : what + ' par score: ' + r.par + '.';
+		}
+		return what + ' target: ' + r.target + ' in ' + overs(r.allot) + ' overs (' + (r.nr ? 'a result needs at least ' + overs(r.min) : r.par + ' ties') + ').';
 	}
 
 	function check(S, G, raw) {
@@ -496,17 +528,27 @@
 			} else if (w === 10 || at === base.allot) {
 				e.state = runs === base.par ? 'tied' : 'lost';
 				e.par = base.par;
+				// The whole chase was shorter than the minimum, so only a side bowled out decides it (audit F111).
+				e.nr = base.nr && w < 10;
+				e.warn = e.nr ? base.warn : '';
 			} else {
 				now = match({ N: base.N, S: base.S, G: base.G, t1: [], M: base.M, t2: [{ at: at, w: w, lost: base.allot - at }], F: base.F });
 				e.state = 'on';
 				e.par = now.par;
 				e.warn = now.warn;
+				e.nr = now.nr;
 			}
 			e.diff = runs - e.par;
 			log.push(e);
 			last = e;
 			lastName = name;
 		}
+		// Columns below the wickets already down are no longer possible in the overs to come (audit F114).
+		base.rows.forEach(function (row) {
+			if (last && row.over * 6 >= last.at) {
+				row.cells = row.cells.map(function (c, w) { return w < last.w ? null : c; });
+			}
+		});
 		base.log = log;
 		base.nowSteps = now ? now.steps.slice(-3) : [];
 		return base;
@@ -514,6 +556,6 @@
 
 	return {
 		res: res, balls: balls, overs: overs, oversHelp: oversHelp, fxq: fxq, scale: scale, innings: innings, match: match,
-		parRows: parRows, parseStops: parseStops, fmtOf: fmtOf, minBalls: minBalls, nrNote: nrNote, calc: calc, t20: t20, parTable: parTable, live: live, STOPS_MAX: STOPS_MAX, LIVE_MAX: LIVE_MAX
+		parRows: parRows, parseStops: parseStops, fmtOf: fmtOf, minBalls: minBalls, nrNote: nrNote, headline: headline, shareLine: shareLine, calc: calc, t20: t20, parTable: parTable, live: live, STOPS_MAX: STOPS_MAX, LIVE_MAX: LIVE_MAX
 	};
 }));

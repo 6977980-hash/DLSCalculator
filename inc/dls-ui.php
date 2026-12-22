@@ -385,15 +385,16 @@ function dlscalc_dls_stop_row( $key, $n, $row, $team, $r = array() ) {
  * @param array  $stats Stat boxes: key => label. Keys: tie, t2overs, r1, r2, rr.
  */
 function dlscalc_dls_result_panel( $r, $slug, $in, $stats ) {
-	$err = $r['err'] ?? '';
+	$err  = $r['err'] ?? '';
+	$head = dlscalc_dls_headline( $r );
 	?>
 	<aside class="result" id="result" aria-live="polite" aria-label="Result">
 		<p class="alert" data-out="err"<?php echo $err ? '' : ' hidden'; ?>><?php echo esc_html( $err ); ?></p>
 		<p class="alert alert--soft" data-out="warn"<?php echo empty( $r['warn'] ) ? ' hidden' : ''; ?>><?php echo esc_html( $r['warn'] ?? '' ); ?></p>
 		<div>
-			<div class="result__label" data-out="label"><?php echo esc_html( dlscalc_dls_label( $r ) ); ?></div>
-			<div class="result__big" data-out="big"><?php echo esc_html( $err ? '–' : ( $r['ended'] ? $r['par'] : $r['target'] ) ); ?></div>
-			<div class="result__line" data-out="line"><?php echo esc_html( dlscalc_dls_line( $r ) ); ?></div>
+			<div class="result__label" data-out="label"><?php echo esc_html( $head['label'] ); ?></div>
+			<div class="result__big<?php echo $head['word'] ? ' result__big--word' : ''; ?>" data-out="big"><?php echo esc_html( $head['big'] ); ?></div>
+			<div class="result__line" data-out="line"><?php echo esc_html( $head['line'] ); ?></div>
 		</div>
 		<div class="stats">
 			<?php foreach ( $stats as $key => $label ) : ?>
@@ -414,30 +415,41 @@ function dlscalc_dls_result_panel( $r, $slug, $in, $stats ) {
 }
 
 /**
- * Headline label.
+ * Words around the headline number: label, number (or "No result"), line, and whether the big value
+ * is words. As headline() in the JS engine.
  *
  * @param array $r Engine result.
- * @return string
+ * @return array{label: string, big: string, line: string, word: bool}
  */
-function dlscalc_dls_label( $r ) {
-	return empty( $r['err'] ) && $r['ended'] ? 'Match ended: Team 2 par score' : 'Team 2 revised target';
-}
-
-/**
- * Line under the headline number.
- *
- * @param array $r Engine result.
- * @return string
- */
-function dlscalc_dls_line( $r ) {
+function dlscalc_dls_headline( $r ) {
+	$label = 'Team 2 revised target';
+	$word  = false;
 	if ( ! empty( $r['err'] ) ) {
-		return 'Check the inputs.';
+		$big  = '–';
+		$line = 'Check the inputs.';
+	} elseif ( $r['ended'] && $r['nr'] ) {
+		// Too few overs for a result: no winner on par (audit F111).
+		$label = 'Match ended';
+		$big   = 'No result';
+		$line  = 'Team 2 faced ' . dlscalc_dls_overs( $r['lastAt'] ) . ' of the ' . dlscalc_dls_overs( $r['min'] ) . ' overs needed, so the par of ' . $r['par'] . ' does not decide the match.';
+		$word  = true;
+	} elseif ( $r['ended'] ) {
+		$label = 'Match ended: Team 2 par score';
+		$big   = (string) $r['par'];
+		$line  = 'Team 2 wins with more than ' . $r['par'] . ' and ties on ' . $r['par'] . '.';
+	} else {
+		// Plain words for a fan who does not know "par": "to win in 15 overs; 143 ties" (ChatGPT review 4, F108).
+		$big  = (string) $r['target'];
+		$line = $r['nr']
+			? 'in ' . dlscalc_dls_overs( $r['allot'] ) . ' overs, but a result needs at least ' . dlscalc_dls_overs( $r['min'] )
+			: 'to win in ' . dlscalc_dls_overs( $r['allot'] ) . ' overs; ' . $r['par'] . ' ties';
 	}
-	if ( $r['ended'] ) {
-		return 'Team 2 wins with more than ' . $r['par'] . ' and ties on ' . $r['par'] . '.';
-	}
-	// Plain words for a fan who does not know "par": "to win in 15 overs; 143 ties" (ChatGPT review 4, F108).
-	return 'to win in ' . dlscalc_dls_overs( $r['allot'] ) . ' overs; ' . $r['par'] . ' ties';
+	return array(
+		'label' => $label,
+		'big'   => $big,
+		'line'  => $line,
+		'word'  => $word,
+	);
 }
 
 /**
@@ -453,7 +465,7 @@ function dlscalc_dls_stat( $r, $key ) {
 	}
 	switch ( $key ) {
 		case 'tie':
-			return (string) $r['par'];
+			return $r['ended'] && $r['nr'] ? '–' : (string) $r['par'];
 		case 't2overs':
 			return dlscalc_dls_overs( $r['allot'] );
 		case 'r1':
@@ -478,9 +490,11 @@ function dlscalc_dls_share_text( $r, $slug ) {
 		return 'DLS calculator:';
 	}
 	$what = 'dls-target-calculator-t20' === $slug ? 'T20 DLS' : 'DLS';
-	return $r['ended']
-		? $what . ' par score: ' . $r['par'] . '. Full working:'
-		: $what . ' target: ' . $r['target'] . ' in ' . dlscalc_dls_overs( $r['allot'] ) . ' overs (' . $r['par'] . ' ties). Full working:';
+	$min  = dlscalc_dls_overs( $r['min'] );
+	if ( $r['ended'] ) {
+		return ( $r['nr'] ? $what . ': no result, Team 2 faced fewer than ' . $min . ' overs.' : $what . ' par score: ' . $r['par'] . '.' ) . ' Full working:';
+	}
+	return $what . ' target: ' . $r['target'] . ' in ' . dlscalc_dls_overs( $r['allot'] ) . ' overs (' . ( $r['nr'] ? 'a result needs at least ' . $min : $r['par'] . ' ties' ) . '). Full working:';
 }
 
 /**
@@ -525,7 +539,7 @@ function dlscalc_dls_par_table_html( $r, $caption ) {
 
 /**
  * One par table row. A row before the minimum overs for a result is grey and says so to screen
- * readers too (audit F74). Same markup as parRow() in dls-tools.js and live-par.js.
+ * readers too (audit F74); a column no longer possible shows a dash (audit F114). Same markup as parRow() in dls-tools.js and live-par.js.
  *
  * @param array $row Row from dlscalc_dls_par_rows().
  * @return string
@@ -533,7 +547,7 @@ function dlscalc_dls_par_table_html( $r, $caption ) {
 function dlscalc_dls_par_row_html( $row ) {
 	$html = '<tr' . ( $row['nr'] ? ' class="par__nr"' : '' ) . '><th scope="row">' . (int) $row['over'] . ( $row['nr'] ? '<span class="screen-reader-text"> (no result)</span>' : '' ) . '</th>';
 	foreach ( $row['cells'] as $cell ) {
-		$html .= '<td>' . (int) $cell . '</td>';
+		$html .= '<td>' . ( null === $cell ? '–' : (int) $cell ) . '</td>';
 	}
 	return $html . '</tr>';
 }
@@ -565,6 +579,9 @@ function dlscalc_faq_html( $slug ) {
 function dlscalc_live_status( $e ) {
 	$n    = abs( $e['diff'] );
 	$runs = $n . ( 1 === $n ? ' run' : ' runs' );
+	if ( 'on' !== $e['state'] && ! empty( $e['nr'] ) ) {
+		return array( 'No result', 'level', 'No result' );
+	}
 	switch ( $e['state'] ) {
 		case 'won':
 			return array( 'Team 2 won', 't2', 'Team 2 won' );
@@ -605,6 +622,7 @@ function dlscalc_live_headline( $r ) {
 	}
 	$score = $e['runs'] . '/' . $e['w'];
 	$at    = dlscalc_dls_overs( $e['at'] ) . ( 6 === (int) $e['at'] ? ' over' : ' overs' );
+	$min   = dlscalc_dls_overs( $r['min'] );
 	if ( 'on' !== $e['state'] ) {
 		$lines = array(
 			'won'  => 'Team 2 reached the target of ' . $r['target'] . ' with ' . $score . ' in ' . $at . '.',
@@ -614,12 +632,15 @@ function dlscalc_live_headline( $r ) {
 		return array(
 			'label' => 'Result',
 			'big'   => dlscalc_live_status( $e )[0],
-			'line'  => $lines[ $e['state'] ],
+			'line'  => empty( $e['nr'] ) ? $lines[ $e['state'] ] : 'Team 2 finished on ' . $score . ' in ' . $at . ', but a result needs at least ' . $min . ' overs.',
 			'word'  => true,
 		);
 	}
 	$runs = abs( $e['diff'] ) . ( 1 === abs( $e['diff'] ) ? ' run' : ' runs' );
-	if ( 0 === $e['diff'] ) {
+	if ( ! empty( $e['nr'] ) ) {
+		// Before the minimum overs nobody wins on par (audit F111).
+		$line = 'Team 2 has ' . $score . ', ' . ( 0 === $e['diff'] ? 'exactly on par' : $runs . ( $e['diff'] > 0 ? ' above' : ' below' ) . ' par' ) . '. If play stopped now, there would be no result: Team 2 must face at least ' . $min . ' overs.';
+	} elseif ( 0 === $e['diff'] ) {
 		$line = 'Team 2 has ' . $score . ', exactly on par. If play stopped now, the match would be tied.';
 	} else {
 		// A match decided on DLS during the chase is won by runs either way (ICC DLS section 7, audit F23).

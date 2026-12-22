@@ -9,6 +9,9 @@
 	if (!DLS || !form) {
 		return;
 	}
+	// The browser's own replaceState, taken before gtag.js wraps it: through the wrapper every edit
+	// would reach Google Analytics as a page view with the inputs in its address (audit F112).
+	var setUrl = history.replaceState.bind(history);
 	var tool = form.getAttribute('data-tool');
 	var $ = function (sel, root) { return (root || document).querySelector(sel); };
 	var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -73,13 +76,17 @@
 		var blank = spare.cloneNode(true);
 		blank.classList.remove('stop--spare');
 		box.removeChild(spare);
+		var addLabel = (box.parentNode.querySelector('[data-add]') || {}).textContent;
 		var renumber = function () {
 			$$('.stop', box).forEach(function (row, i) {
 				$('.stop__n', row).textContent = String(i + 1);
 			});
 			var add = box.parentNode.querySelector('[data-add]');
 			if (add) {
-				add.hidden = $$('.stop', box).length >= DLS.STOPS_MAX;
+				// At the limit the button says why it stops working instead of vanishing (audit F116).
+				var full = $$('.stop', box).length >= DLS.STOPS_MAX;
+				add.disabled = full;
+				add.textContent = full ? 'Limit reached: ' + DLS.STOPS_MAX + ' stoppages an innings' : addLabel;
 			}
 		};
 		var wire = function (row) {
@@ -150,7 +157,7 @@
 	var rowsHtml = function (rows) {
 		return rows.map(function (row) {
 			return '<tr' + (row.nr ? ' class="par__nr"' : '') + '><th scope="row">' + row.over + (row.nr ? '<span class="screen-reader-text"> (no result)</span>' : '') + '</th>' +
-				row.cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+				row.cells.map(function (c) { return '<td>' + (c === null ? '–' : c) + '</td>'; }).join('') + '</tr>';
 		}).join('');
 	};
 
@@ -163,9 +170,7 @@
 	};
 
 	var shareText = function (r) {
-		var what = tool === 't20' ? 'T20 DLS' : 'DLS';
-		return r.ended ? what + ' par score: ' + r.par + '. Full working:' :
-			what + ' target: ' + r.target + ' in ' + DLS.overs(r.allot) + ' overs (' + r.par + ' ties). Full working:';
+		return DLS.shareLine(r, tool === 't20' ? 'T20 DLS' : 'DLS') + ' Full working:';
 	};
 
 	// The input an error belongs to: "n", "c" and the like, or "b-2-at" for the second Team 2
@@ -239,7 +244,7 @@
 		if (r.err) {
 			return '<span>Check the inputs</span><span class="stick__more">See why ↓</span>';
 		}
-		return '<span>' + (r.ended ? 'Par score <b>' + r.par + '</b>' : 'Target <b>' + r.target + '</b> in ' + DLS.overs(r.allot) + ' overs') +
+		return '<span>' + (r.ended ? (r.nr ? '<b>No result</b>' : 'Par score <b>' + r.par + '</b>') : 'Target <b>' + r.target + '</b> in ' + DLS.overs(r.allot) + ' overs') +
 			'</span><span class="stick__more">See working ↓</span>';
 	};
 
@@ -271,18 +276,20 @@
 		show(out('warn'), !err && !!r.warn);
 
 		if (tool === 'quick') {
-			text('big', err ? '–' : String(r.target));
-			text('line', err ? err : 'to win in ' + DLS.overs(r.allot) + ' overs; ' + r.par + ' ties');
+			text('big', DLS.headline(r).big);
+			text('line', err || DLS.headline(r).line);
 			return;
 		}
 
 		if (bar) {
 			bar.innerHTML = barText(r);
 		}
-		text('label', !err && r.ended ? 'Match ended: Team 2 par score' : 'Team 2 revised target');
-		text('big', err ? '–' : String(r.ended ? r.par : r.target));
-		text('line', err ? 'Check the inputs.' : (r.ended ? 'Team 2 wins with more than ' + r.par + ' and ties on ' + r.par + '.' : 'to win in ' + DLS.overs(r.allot) + ' overs; ' + r.par + ' ties'));
-		text('tie', err ? '–' : String(r.par));
+		var h = DLS.headline(r);
+		text('label', h.label);
+		text('big', h.big);
+		out('big').classList.toggle('result__big--word', h.word);
+		text('line', h.line);
+		text('tie', err || (r.ended && r.nr) ? '–' : String(r.par));
 		text('t2overs', err ? '–' : DLS.overs(r.allot));
 		text('r1', err ? '–' : r.R1.toFixed(1) + '%');
 		text('r2', err ? '–' : r.R2.toFixed(1) + '%');
@@ -316,7 +323,7 @@
 		// Result permalink: the address bar always reproduces what is on screen.
 		if (!first) {
 			var q = query(p);
-			history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + '#result');
+			setUrl(null, '', location.pathname + (q ? '?' + q : '') + '#result');
 		}
 		var wa = out('wa');
 		if (wa) {

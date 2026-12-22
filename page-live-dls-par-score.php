@@ -49,7 +49,7 @@ $dlscalc_rows[] = array(
 if ( $dlscalc_err ) {
 	$dlscalc_share = 'Live DLS par score:';
 } elseif ( $dlscalc_last && 'on' === $dlscalc_last['state'] ) {
-	$dlscalc_share = 'DLS par after ' . dlscalc_dls_overs( $dlscalc_last['at'] ) . ( 6 === (int) $dlscalc_last['at'] ? ' over: ' : ' overs: ' ) . $dlscalc_last['par'] . '. Team 2 ' . $dlscalc_last['runs'] . '/' . $dlscalc_last['w'] . ', ' . dlscalc_live_status( $dlscalc_last )[0] . '. Live tracker:';
+	$dlscalc_share = 'DLS par after ' . dlscalc_dls_overs( $dlscalc_last['at'] ) . ( 6 === (int) $dlscalc_last['at'] ? ' over: ' : ' overs: ' ) . $dlscalc_last['par'] . '. Team 2 ' . $dlscalc_last['runs'] . '/' . $dlscalc_last['w'] . ', ' . dlscalc_live_status( $dlscalc_last )[0] . ( empty( $dlscalc_last['nr'] ) ? '' : ' (no result before ' . dlscalc_dls_overs( $dlscalc_r['min'] ) . ' overs)' ) . '. Live tracker:';
 } else {
 	$dlscalc_share = 'DLS target: ' . $dlscalc_r['target'] . ' in ' . dlscalc_dls_overs( $dlscalc_r['allot'] ) . ' overs. Live tracker:';
 }

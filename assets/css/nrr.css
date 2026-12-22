@@ -32,7 +32,6 @@
 .ptable__nrr, .live__par { font-weight: 700; white-space: nowrap; }
 .data .xbtn { height: 40px; }
 .standings th[scope="row"] { background: transparent; text-align: left; }
-.result__big--word { font-size: 60px; line-height: 1; }
 .result__table { width: 100%; font-variant-numeric: tabular-nums; }
 .result__table th, .result__table td { padding: 6px 0; border-top: 1px solid #2c6a4e; font-size: 16px; }
 .result__table th { font-weight: 600; color: #c9d4cd; text-align: left; }
@@ -59,7 +58,6 @@
 .pill--level { background: #fbe9c6; color: #5a3a00; }
 
 @media (max-width: 640px) {
-	.result__big--word { font-size: 48px; }
 	.pane__title { font-size: 30px; }
 	.live input { width: 48px; padding: 0 6px; }
 	.live .xbtn { flex-basis: 36px; width: 36px; }

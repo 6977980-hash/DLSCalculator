@@ -25,30 +25,30 @@ function dlscalc_content_dates() {
 	$f74 = '2026-10-20 16:00';
 	// ChatGPT review 4, F106-F110 (22 Oct 2026): real-match list, home independence line, NRR real-tournament check, FAQ openers.
 	$f106 = '2026-10-22 10:45';
-	// Google Analytics added (26 Oct 2026): Privacy Policy cookies, analytics and third-party sections.
-	$ga = '2026-10-26 19:30';
 	// Search Console follow-up (28 Oct 2026): VJD full form up top, IPL section on the DLS method guide.
 	$gsc = '2026-10-28 19:00';
 	// Search Console updates U1-U6 (1 Nov 2026): tracker title, par table description, T20 chart, IPL/World Cup NRR, app FAQ, today's match.
 	$u16 = '2026-11-01 18:40';
 	// Search Console audit 10 Nov 2026: par table live-tracker line and plain-words box, 7 Nov 2026 ODI added to the real-match checks.
 	$g10 = '2026-11-10 19:30';
+	// ChatGPT review 5, F111-F117 (22 Dec 2026): no result before the minimum overs, privacy wording, NRR working, all-out run rate.
+	$f111 = '2026-12-22 20:30';
 	return array(
 		'home'                       => $g10,
-		'dls-calculator'             => $g10,
+		'dls-calculator'             => $f111,
 		'dls-target-calculator-t20'  => $f74,
 		'dls-par-score-table'        => $g10,
-		'net-run-rate-calculator'    => $f106,
-		'run-rate-calculator'        => $f79,
+		'net-run-rate-calculator'    => $f111,
+		'run-rate-calculator'        => $f111,
 		'strike-rate-calculator'     => '2026-10-19 17:49',
 		'bowling-average-calculator' => $f79,
-		'live-dls-par-score'         => $u16,
+		'live-dls-par-score'         => $f111,
 		'dls-method'                 => $g10,
 		'how-to-calculate-nrr'       => $u16,
 		'vjd-method'                 => $gsc,
-		'about'                      => $f74,
+		'about'                      => $f111,
 		'contact'                    => '2026-10-19',
-		'privacy-policy'             => $ga,
+		'privacy-policy'             => $f111,
 		'terms'                      => $f74,
 		'famous-dls-matches'         => $g10,
 		'2003-world-cup-south-africa-sri-lanka' => $f106,
@@ -231,7 +231,7 @@ function dlscalc_faqs( $slug ) {
 			array( 'Does the qualification scenario include other teams\' matches?', 'It assumes the team you want to pass does not play again before your match, unless that team is your next opponent, in which case its NRR changes too. Run it again after each result to keep the picture current.' ),
 			array( 'Can I use it for the IPL, PSL or T20 World Cup?', 'Yes. Every major league and ICC event uses the same net run rate rule. Copy the runs and overs for and against from the official points table into the qualification scenario, then pick your team and the team to pass. ICC events compare wins before net run rate when teams are level on points, so choose "Most wins first" under "Level on points" for those; most leagues go straight to net run rate.' ),
 			array( 'Why is my answer different from the official table?', 'Check that overs are written as overs and balls (19.4, not 19.67), that a side bowled out has its full quota, and that no-result matches are left out. Official tables round to three decimals, as this calculator does.' ),
-			array( 'Is my points table saved?', 'Yes, on this device only. The page keeps your table in the browser, so it is there when you come back after the next match. Nothing you type is sent to us. Use the share link to send the same table to someone else.' ),
+			array( 'Is my points table saved?', 'Yes, on this device only. The page keeps your table in the browser, so it is there when you come back after the next match. Use the share link to send the same table to someone else: the link carries your table in its address, so anyone who opens it sees the same numbers.' ),
 		),
 		'run-rate-calculator'        => array(
 			array( 'What is a good run rate in T20 cricket?', 'Around 8 to 9 runs an over is a par score in most T20 leagues today, and above 10 is a fast innings. In ODIs, 5.5 to 6 an over is typical, with the fastest innings going well past 7.' ),
