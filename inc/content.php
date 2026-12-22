@@ -33,6 +33,8 @@ function dlscalc_content_dates() {
 	$g10 = '2026-11-10 19:30';
 	// ChatGPT review 5, F111-F117 (22 Dec 2026): no result before the minimum overs, privacy wording, NRR working, all-out run rate.
 	$f111 = '2026-12-22 20:30';
+	// ChatGPT review 5, G1 (22 Dec 2026): "If rain takes overs now" table on the live tracker.
+	$g1 = '2026-12-22 19:54';
 	return array(
 		'home'                       => $g10,
 		'dls-calculator'             => $f111,
@@ -42,7 +44,7 @@ function dlscalc_content_dates() {
 		'run-rate-calculator'        => $f111,
 		'strike-rate-calculator'     => '2026-10-19 17:49',
 		'bowling-average-calculator' => $f79,
-		'live-dls-par-score'         => $f111,
+		'live-dls-par-score'         => $g1,
 		'dls-method'                 => $g10,
 		'how-to-calculate-nrr'       => $u16,
 		'vjd-method'                 => $gsc,

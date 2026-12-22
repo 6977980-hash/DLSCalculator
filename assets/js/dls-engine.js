@@ -551,11 +551,63 @@
 		});
 		base.log = log;
 		base.nowSteps = now ? now.steps.slice(-3) : [];
+		base.rain = last && last.state === 'on' ? rain(base, last) : null;
 		return base;
+	}
+
+	/**
+	 * Overs lost to try in the "If rain takes overs now" table, most L whole overs (G1): every one up
+	 * to 10, otherwise a spread (1, 2, 3, 5, 10, 15, ...) plus the most that still leaves Team 2 the
+	 * minimum overs for a result (chase of minB balls) and one more, the first "no result" row.
+	 */
+	function rainLost(maxL, allot, minB) {
+		var list = [], i;
+		if (maxL <= 10) {
+			for (i = 1; i <= maxL; i++) {
+				list.push(i);
+			}
+			return list;
+		}
+		[1, 2, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45].forEach(function (L) {
+			if (L <= maxL) {
+				list.push(L);
+			}
+		});
+		var edge = (allot - minB) / 6;
+		if (minB && edge % 1 === 0) {
+			[edge, edge + 1].forEach(function (L) {
+				if (L >= 1 && L <= maxL && list.indexOf(L) < 0) {
+					list.push(L);
+				}
+			});
+			list.sort(function (a, b) { return a - b; });
+		}
+		return list;
+	}
+
+	/**
+	 * "If rain takes overs now" (G1): from the latest score entry e (chase still on), the new target
+	 * if rain stopped play now and the chase restarted with L whole overs fewer, one Team 2 stoppage
+	 * { at, w, lost } as for the par. Each row: { lost (overs), target, allot (balls in the chase),
+	 * need, left (balls), rate (runs per over, text), state }: 'nr' when the shorter chase is under the
+	 * minimum overs for a result, 'past' when Team 2 already has the new target (it wins once the
+	 * target is set), else 'on'. rest: the par if no more play is possible (the entry's own par).
+	 */
+	function rain(base, e) {
+		var left = base.allot - e.at, rows = [];
+		rainLost(Math.floor((left - 1) / 6), base.allot, base.min).forEach(function (L) {
+			var m = match({ N: base.N, S: base.S, G: base.G, t1: [], M: base.M, t2: [{ at: e.at, w: e.w, lost: L * 6 }], F: base.F });
+			var balls = m.allot - e.at, need = Math.max(0, m.target - e.runs);
+			rows.push({
+				lost: L, target: m.target, allot: m.allot, need: need, left: balls,
+				rate: need ? fxq(need * 6, balls, 2) : '', state: m.nr ? 'nr' : (e.runs >= m.target ? 'past' : 'on')
+			});
+		});
+		return { at: e.at, runs: e.runs, w: e.w, rows: rows, rest: { par: e.par, diff: e.diff, nr: !!e.nr } };
 	}
 
 	return {
 		res: res, balls: balls, overs: overs, oversHelp: oversHelp, fxq: fxq, scale: scale, innings: innings, match: match,
-		parRows: parRows, parseStops: parseStops, fmtOf: fmtOf, minBalls: minBalls, nrNote: nrNote, headline: headline, shareLine: shareLine, calc: calc, t20: t20, parTable: parTable, live: live, STOPS_MAX: STOPS_MAX, LIVE_MAX: LIVE_MAX
+		parRows: parRows, parseStops: parseStops, fmtOf: fmtOf, minBalls: minBalls, nrNote: nrNote, headline: headline, shareLine: shareLine, calc: calc, t20: t20, parTable: parTable, live: live, rain: rain, STOPS_MAX: STOPS_MAX, LIVE_MAX: LIVE_MAX
 	};
 }));

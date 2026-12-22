@@ -192,6 +192,13 @@ cases.push({ fn: 'calc', p: { n: '50', r: '200', g: '245', b: '12.7-1-10' } });
 cases.push({ fn: 'calc', p: { n: '50', r: '200', g: '245', b: '20-1-10_12-1-5' } });
 cases.push({ fn: 't20', p: { n: '25', r: '150' } });
 cases.push({ fn: 'parTable', p: { o: '20', r: '150', c: '25' } });
+// "If rain takes overs now" (G1, review 5): checked against the handoff values, and the ODI spread.
+cases.push({ fn: 'live', p: { n: '20', r: '168', g: '245', f: 't20', x: '10-70-2' }, expectRain: '1:161/114,2:153/108,3:144/102,4:136/96,5:127/90,6:118/84,7:108/78,8:98/72,9:88/66|76' });
+cases.push({ fn: 'live', p: { n: '50', r: '280', g: '245', f: 'odi', x: '20-100-2' }, expectRain: '1:277/294,2:274/288,3:270/282,5:261/270,10:239/240,15:211/210,20:178/180,25:139/150|' + 'auto' });
+cases.push({ fn: 'live', p: { n: '20', r: '120', g: '245', f: 't20', x: '12-110-1' }, expectRain: 'states:on,past,past,past,past,past,past' });
+cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', f: 't20', x: '1-5-0' }, expectRain: 'states:on,on,on,on,on,on,nr' });
+cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', f: 't20', x: '5-40-1_20-150-6' }, expectRain: 'none' });
+cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', f: 't20' }, expectRain: 'none' });
 cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', x: '10-80-2_8-90-2' } });
 cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', x: '10-170-2_12-180-2' } });
 cases.push({ fn: 'nrr.calc', p: { q: '20', x: '160-21-150-20' } });

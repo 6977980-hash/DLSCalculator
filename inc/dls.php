@@ -821,5 +821,89 @@ function dlscalc_dls_live( $p ) {
 	}
 	$base['log']      = $log;
 	$base['nowSteps'] = $now ? array_slice( $now['steps'], -3 ) : array();
+	$base['rain']     = $last && 'on' === $last['state'] ? dlscalc_dls_rain( $base, $last ) : null;
 	return $base;
+}
+
+/**
+ * Overs lost to try in the "If rain takes overs now" table. See rainLost() in assets/js/dls-engine.js.
+ *
+ * @param int $max_l Most whole overs that can be lost with the chase going on.
+ * @param int $allot Balls in the chase.
+ * @param int $min_b Fewest balls for a result.
+ * @return int[]
+ */
+function dlscalc_dls_rain_lost( $max_l, $allot, $min_b ) {
+	if ( $max_l <= 10 ) {
+		return $max_l >= 1 ? range( 1, $max_l ) : array();
+	}
+	$list = array();
+	foreach ( array( 1, 2, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45 ) as $l ) {
+		if ( $l <= $max_l ) {
+			$list[] = $l;
+		}
+	}
+	if ( $min_b && 0 === ( $allot - $min_b ) % 6 ) {
+		$edge = intdiv( (int) ( $allot - $min_b ), 6 );
+		foreach ( array( $edge, $edge + 1 ) as $l ) {
+			if ( $l >= 1 && $l <= $max_l && ! in_array( $l, $list, true ) ) {
+				$list[] = $l;
+			}
+		}
+		sort( $list );
+	}
+	return $list;
+}
+
+/**
+ * "If rain takes overs now" table from the latest score entry. See rain() in assets/js/dls-engine.js.
+ *
+ * @param array $base Live result.
+ * @param array $e    Latest score entry, chase still on.
+ * @return array
+ */
+function dlscalc_dls_rain( $base, $e ) {
+	$left = $base['allot'] - $e['at'];
+	$rows = array();
+	foreach ( dlscalc_dls_rain_lost( intdiv( (int) $left - 1, 6 ), $base['allot'], $base['min'] ) as $l ) {
+		$m      = dlscalc_dls_match(
+			array(
+				'N'  => $base['N'],
+				'S'  => $base['S'],
+				'G'  => $base['G'],
+				't1' => array(),
+				'M'  => $base['M'],
+				't2' => array(
+					array(
+						'at'   => $e['at'],
+						'w'    => $e['w'],
+						'lost' => $l * 6,
+					),
+				),
+				'F'  => $base['F'],
+			)
+		);
+		$balls  = $m['allot'] - $e['at'];
+		$need   = max( 0, $m['target'] - $e['runs'] );
+		$rows[] = array(
+			'lost'   => $l,
+			'target' => $m['target'],
+			'allot'  => $m['allot'],
+			'need'   => $need,
+			'left'   => $balls,
+			'rate'   => $need ? dlscalc_fxq( $need * 6, $balls, 2 ) : '',
+			'state'  => $m['nr'] ? 'nr' : ( $e['runs'] >= $m['target'] ? 'past' : 'on' ),
+		);
+	}
+	return array(
+		'at'   => $e['at'],
+		'runs' => $e['runs'],
+		'w'    => $e['w'],
+		'rows' => $rows,
+		'rest' => array(
+			'par'  => $e['par'],
+			'diff' => $e['diff'],
+			'nr'   => ! empty( $e['nr'] ),
+		),
+	);
 }

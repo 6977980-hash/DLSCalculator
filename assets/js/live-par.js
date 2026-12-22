@@ -178,6 +178,40 @@
 		return { label: 'DLS par at ' + at + ', ' + e.w + ' down', big: String(e.par), line: line, word: false };
 	};
 
+	/** Words above the "If rain takes overs now" table (G1). Mirrors dlscalc_live_rain_note(). */
+	var rainNote = function (r) {
+		if (r.err) {
+			return 'Fix the inputs above to see the new targets.';
+		}
+		if (!r.rain) {
+			return r.log.length ? 'The chase is over, so rain can no longer change the target.' : 'Add Team 2\'s score above to see the new target for each number of overs rain could take from here.';
+		}
+		var x = r.rain;
+		return 'From Team 2\'s latest score, ' + x.runs + '/' + x.w + ' after ' + DLS.overs(x.at) + (x.at === 6 ? ' over' : ' overs') + ': the new target if rain stops play now and the chase restarts with fewer overs.';
+	};
+
+	/** Rows of the "If rain takes overs now" table (G1). Same markup as dlscalc_live_rain_rows(). */
+	var rainRows = function (r) {
+		if (r.err || !r.rain) {
+			return '';
+		}
+		var min = DLS.overs(r.min), rest = r.rain.rest, n = Math.abs(rest.diff), say;
+		var html = r.rain.rows.map(function (row) {
+			var cells = row.state === 'nr' ? '<td colspan="3">No result: under ' + esc(min) + ' overs</td>' :
+				row.state === 'past' ? '<td colspan="3">Already reached: Team 2 wins</td>' :
+				'<td>' + row.need + '</td><td>' + row.left + '</td><td>' + esc(row.rate) + '</td>';
+			return '<tr' + (row.state === 'on' ? '' : ' class="rain__' + row.state + '"') + '><th scope="row">' + row.lost + '</th><td>' + row.target + '</td><td>' + esc(DLS.overs(row.allot)) + '</td>' + cells + '</tr>';
+		}).join('');
+		if (rest.nr) {
+			say = 'no result, Team 2 must face at least ' + min + ' overs';
+		} else if (rest.diff === 0) {
+			say = 'level, so the match is tied';
+		} else {
+			say = 'Team ' + (rest.diff > 0 ? '2' : '1') + ' wins by ' + plural(n, 'run');
+		}
+		return html + '<tr class="rain__rest"><th scope="row">Rest of the match</th><td colspan="5">Par ' + rest.par + ': ' + esc(say) + '</td></tr>';
+	};
+
 	var first = true, rebuilding = false;
 	// fromOtherTab: the change came from another tab's save, so it is shown but not saved again.
 	function update(fromOtherTab) {
@@ -226,6 +260,9 @@
 		var nr = out('nrnote');
 		nr.textContent = err ? '' : DLS.nrNote(r);
 		nr.hidden = !nr.textContent;
+		text('rainnote', rainNote(r));
+		out('rainrows').innerHTML = rainRows(r);
+		show(out('rainwrap'), !err && !!r.rain);
 		var note = out('tablenote');
 		note.textContent = note.getAttribute(err ? 'data-off' : 'data-on');
 
