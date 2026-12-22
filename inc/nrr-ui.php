@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * NRR calculator; t points table, y your team, v team to pass, o next opponent (0 = not in the
  * table), k bat first ("f") or chase ("c"), e score, h overs per side, d points for a win and
  * z tie-break ("w": wins before net run rate, as at ICC events; empty: net run rate) for the scenario. Run rate page: u "c" chasing or "f" batting first, n overs per side, t target,
- * r runs so far, o overs bowled. Strike rate page: r runs, b balls faced, i innings, o not outs,
+ * r runs so far, o overs bowled, k wickets lost. Strike rate page: r runs, b balls faced, i innings, o not outs,
  * f fours, x sixes, g target strike rate. Bowling page: o overs, r runs conceded, k wickets,
  * d dot balls. On the run rate and stats pages "blank" makes a link leave out what it does not
  * carry instead of filling in the sample figures, so a run rate link without a target is an error,
@@ -55,6 +55,7 @@ function dlscalc_nrr_tools() {
 				't' => '181',
 				'r' => '92',
 				'o' => '12.4',
+				'k' => '',
 			),
 		),
 		'strike-rate-calculator'     => array(

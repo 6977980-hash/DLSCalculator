@@ -55,7 +55,7 @@ get_header();
 						<div class="quick__label">Team 2 target</div>
 						<div class="quick__big" data-out="big"><?php echo (int) $dlscalc_quick['target']; ?></div>
 					</div>
-					<div class="quick__line" data-out="line"><?php echo esc_html( 'to win in ' . dlscalc_dls_overs( $dlscalc_quick['allot'] ) . ' overs; ' . $dlscalc_quick['par'] . ' ties' ); ?></div>
+					<div class="quick__line" data-out="line"><?php echo esc_html( dlscalc_dls_headline( $dlscalc_quick )['line'] ); ?></div>
 				</div>
 				<?php // Below the minimum overs for the format (5 in a T20, 20 in an ODI) there is no result (audit F24). ?>
 				<p class="alert alert--soft" data-out="warn"<?php echo $dlscalc_quick['warn'] ? '' : ' hidden'; ?>><?php echo esc_html( $dlscalc_quick['warn'] ); ?></p>

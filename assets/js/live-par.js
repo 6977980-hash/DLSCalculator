@@ -10,6 +10,9 @@
 	if (!DLS || !form) {
 		return;
 	}
+	// The browser's own replaceState, taken before gtag.js wraps it: through the wrapper every edit
+	// would reach Google Analytics as a page view with the inputs in its address (audit F112).
+	var setUrl = history.replaceState.bind(history);
 	var KEY = 'dlscalc-live';
 	var store = {
 		get: function () {
@@ -39,13 +42,12 @@
 		});
 		return LINK_KEYS.some(function (k) { return q.indexOf(k) > -1 || q.indexOf(k + '[]') > -1; });
 	};
-	// A return visit with no inputs in the address picks up the match saved on this device.
-	if (!hasInputs()) {
-		var saved = store.get();
-		if (saved) {
-			location.replace(location.pathname + '?' + saved + '#result');
-			return;
-		}
+	// A return visit with no inputs in the address picks up the match saved on this device. Only the
+	// address changes and the form is filled from it below: loading the page again would send the
+	// saved match to the server (audit F112).
+	if (!hasInputs() && window.URLSearchParams && store.get()) {
+		setUrl(null, '', location.pathname + '?' + store.get() + '#result');
+		form.setAttribute('data-plain', '');
 	}
 
 	var $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -93,7 +95,7 @@
 	var blank = spare.cloneNode(true);
 	blank.classList.remove('lrow--spare');
 	box.removeChild(spare);
-	var add = $('[data-add]', form);
+	var add = $('[data-add]', form), addLabel = add.textContent;
 	var val = function (row, f) {
 		return $('[data-f="' + f + '"]', row).value.trim();
 	};
@@ -124,6 +126,9 @@
 	/** Who is ahead at one entry: [text, modifier, short label]. Mirrors dlscalc_live_status(). */
 	var status = function (e) {
 		var n = Math.abs(e.diff), runs = plural(n, 'run');
+		if (e.state !== 'on' && e.nr) {
+			return ['No result', 'level', 'No result'];
+		}
 		if (e.state === 'won') {
 			return ['Team 2 won', 't2', 'Team 2 won'];
 		}
@@ -155,10 +160,15 @@
 				tied: 'Team 2 finished on ' + score + ', level with the par score of ' + e.par + '.',
 				lost: 'Team 2 finished on ' + score + ' in ' + at + ', short of the target of ' + r.target + '.'
 			};
-			return { label: 'Result', big: status(e)[0], line: lines[e.state], word: true };
+			var few = 'Team 2 finished on ' + score + ' in ' + at + ', but a result needs at least ' + DLS.overs(r.min) + ' overs.';
+			return { label: 'Result', big: status(e)[0], line: e.nr ? few : lines[e.state], word: true };
 		}
 		var runs = plural(Math.abs(e.diff), 'run'), line;
-		if (e.diff === 0) {
+		if (e.nr) {
+			// Before the minimum overs nobody wins on par (audit F111).
+			line = 'Team 2 has ' + score + ', ' + (e.diff === 0 ? 'exactly on par' : runs + (e.diff > 0 ? ' above' : ' below') + ' par') +
+				'. If play stopped now, there would be no result: Team 2 must face at least ' + DLS.overs(r.min) + ' overs.';
+		} else if (e.diff === 0) {
 			line = 'Team 2 has ' + score + ', exactly on par. If play stopped now, the match would be tied.';
 		} else {
 			// A match decided on DLS during the chase is won by runs either way (ICC DLS section 7, audit F23).
@@ -200,7 +210,10 @@
 			pill.title = st[0];
 			pill.className = 'pill' + (st[1] ? ' pill--' + st[1] : '');
 		});
-		add.hidden = !!last && last.state !== 'on' || $$('.lrow', box).length >= DLS.LIVE_MAX;
+		add.hidden = !!last && last.state !== 'on';
+		// At the limit the button says why it stops working instead of vanishing (audit F116).
+		add.disabled = $$('.lrow', box).length >= DLS.LIVE_MAX;
+		add.textContent = add.disabled ? 'Limit reached: ' + DLS.LIVE_MAX + ' score entries' : addLabel;
 
 		out('steps').innerHTML = (err ? ['Fix the inputs above to see the working.'] : r.steps.concat(r.nowSteps)).map(function (s) {
 			return '<li>' + esc(s) + '</li>';
@@ -208,7 +221,7 @@
 		// Same markup as dlscalc_dls_par_row_html(): rows before the minimum overs are grey (audit F74).
 		out('rows').innerHTML = err ? '' : r.rows.map(function (row) {
 			return '<tr' + (row.nr ? ' class="par__nr"' : '') + '><th scope="row">' + row.over + (row.nr ? '<span class="screen-reader-text"> (no result)</span>' : '') + '</th>' +
-				row.cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+				row.cells.map(function (c) { return '<td>' + (c === null ? '–' : c) + '</td>'; }).join('') + '</tr>';
 		}).join('');
 		var nr = out('nrnote');
 		nr.textContent = err ? '' : DLS.nrNote(r);
@@ -218,13 +231,13 @@
 
 		var q = query(p);
 		if (!first) {
-			history.replaceState(null, '', location.pathname + '?' + q + '#result');
+			setUrl(null, '', location.pathname + '?' + q + '#result');
 			if (fromOtherTab !== true) {
 				store.set(q);
 			}
 		}
 		var msg = err ? 'Live DLS par score:' : (last && last.state === 'on' ?
-			'DLS par after ' + DLS.overs(last.at) + (last.at === 6 ? ' over: ' : ' overs: ') + last.par + '. Team 2 ' + last.runs + '/' + last.w + ', ' + status(last)[0] + '. Live tracker:' :
+			'DLS par after ' + DLS.overs(last.at) + (last.at === 6 ? ' over: ' : ' overs: ') + last.par + '. Team 2 ' + last.runs + '/' + last.w + ', ' + status(last)[0] + (last.nr ? ' (no result before ' + DLS.overs(r.min) + ' overs)' : '') + '. Live tracker:' :
 			'DLS target: ' + r.target + ' in ' + DLS.overs(r.allot) + ' overs. Live tracker:');
 		out('wa').href = 'https://wa.me/?text=' + encodeURIComponent(msg + ' ' + link(p));
 	}

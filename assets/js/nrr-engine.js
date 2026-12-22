@@ -211,7 +211,8 @@
 		var nrr = nrrText([rf, bf, ra, ba]);
 		steps.push('Runs scored: ' + rf + ' in ' + overs(bf) + ' overs = ' + rate3(rf, bf) + ' an over.');
 		steps.push('Runs conceded: ' + ra + ' in ' + overs(ba) + ' overs = ' + rate3(ra, ba) + ' an over.');
-		steps.push('Net run rate = ' + rate3(rf, bf) + ' − ' + rate3(ra, ba) + ' = ' + nrr + '.');
+		// Six decimals, so the subtraction adds up to the rounded answer on screen (audit F113).
+		steps.push('Net run rate = ' + fxq(rf * 6, bf, 6) + ' − ' + fxq(ra * 6, ba, 6) + ' = ' + nrr + ' to 3 decimals.');
 		return {
 			Q: Q, rows: rows, counted: counted, rf: rf, bf: bf, ra: ra, ba: ba, nrr: nrr,
 			forRate: rate3(rf, bf), agRate: rate3(ra, ba), steps: steps
@@ -430,13 +431,15 @@
 			}
 		}
 		steps.push('Assumes ' + me.name + ' makes exactly the runs shown. A bigger total or a quicker finish only helps.');
+		// Reached only when net run rate decides (audit F117).
+		steps.push('Exactly level on net run rate? The competition\'s own rules, such as head-to-head, decide, so this aims to finish above, not level.');
 		res.steps = steps;
 		return res;
 	}
 
 	/**
 	 * Run rate calculator. p: { u: "c" chasing or "f" batting first, n: overs per side, t: target,
-	 * r: runs so far, o: overs bowled so far }.
+	 * r: runs so far, o: overs bowled so far, k: wickets lost, optional: 10 ends the innings (audit F115) }.
 	 */
 	function runRate(p) {
 		var chase = p.u !== 'f', Nn = int(p.n), R = int(p.r), B = balls(p.o);
@@ -456,6 +459,10 @@
 		if (B > N) {
 			return { err: 'Overs bowled cannot be more than ' + Nn + ' overs per side.' };
 		}
+		var K = blank(p.k) ? 0 : int(p.k);
+		if (isNaN(K) || K > 10) {
+			return { err: 'Wickets lost must be a whole number from 0 to 10.' };
+		}
 		var left = N - B, crr = B > 0 ? R * 6 / B : 0, lines = [];
 		lines.push(['Current run rate', B > 0 ? fxq(R * 6, B, 2) : '–']);
 		if (chase) {
@@ -465,6 +472,9 @@
 			}
 			if (left === 0) {
 				return { mode: 'c', state: 'over', label: 'Result', big: need === 1 ? 'Tied' : 'Lost', line: need === 1 ? 'Scores level with no balls left.' : 'No balls left: short by ' + (need - 1) + (need === 2 ? ' run.' : ' runs.'), lines: lines };
+			}
+			if (K === 10) {
+				return { mode: 'c', state: 'over', label: 'Result', big: need === 1 ? 'Tied' : 'Lost', line: need === 1 ? 'All out with the scores level.' : 'All out: short by ' + (need - 1) + (need === 2 ? ' run.' : ' runs.'), lines: lines };
 			}
 			var rrr = fxq(need * 6, left, 2);
 			lines.push(['Runs needed', String(need)]);
@@ -480,6 +490,9 @@
 		}
 		if (B === 0) {
 			return { err: 'Enter at least one ball bowled to project the score.' };
+		}
+		if (K === 10) {
+			return { mode: 'f', state: 'over', label: 'Final score', big: String(R), line: 'All out in ' + overs(B) + ' overs', lines: lines };
 		}
 		var proj = function (r) {
 			return String(Math.floor(R + r * left / 6 + 0.5));

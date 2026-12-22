@@ -24,6 +24,7 @@
 .fld input, .fld select { width: 100%; height: 46px; min-width: 0; padding: 0 12px; border: 1px solid #8a8577; border-radius: 8px; background: var(--white); font-size: 17px; font-weight: 400; }
 .fld input:focus, .fld select:focus { outline: 3px solid var(--focus); outline-offset: 1px; }
 .hint { margin: 0; font-size: 15px; color: var(--muted); }
+.btn:disabled { opacity: .6; cursor: default; }
 .btn--green { background: var(--green); color: var(--cream); }
 .btn--green:hover, .btn--green:focus { background: var(--green-dark); color: var(--cream); }
 .btn--line { min-height: 44px; border-color: var(--green); background: var(--white); color: var(--green); font-size: 16px; cursor: pointer; }
@@ -58,6 +59,7 @@ html:not(.js) .js-only, html:not(.js) [data-add], html:not(.js) [data-remove], .
 .result { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; background: var(--green); color: var(--cream); border-radius: 16px; padding: 24px; scroll-margin-top: 12px; }
 .result__label { font-size: 15px; font-weight: 600; color: #c9d4cd; }
 .result__big { font-family: var(--font-head); font-size: 88px; font-weight: 700; line-height: .95; color: var(--gold); }
+.result__big--word { font-size: 60px; line-height: 1; }
 .result__line { font-size: 18px; margin-top: 4px; }
 .result__note { margin: 0; font-size: 13px; line-height: 1.5; color: #c9d4cd; }
 .result__note a { color: var(--gold); }
@@ -87,6 +89,7 @@ html:not(.js) .js-only, html:not(.js) [data-add], html:not(.js) [data-remove], .
 @media (max-width: 640px) {
 	.panel, .result, .quick { padding: 18px; }
 	.result__big { font-size: 72px; }
+	.result__big--word { font-size: 48px; }
 	.xbtn { margin-left: auto; }
 }
 
@@ -145,7 +148,7 @@ html:not(.js) .js-only, html:not(.js) [data-add], html:not(.js) [data-remove], .
 	.par { min-width: 0; }
 	.par thead th { position: static; color: #000; background: #eee; }
 	.par .par__nr th, .par .par__nr td { color: #666; background: #fff; }
-	.par-note { font-size: 8.5pt; }
+	.par-note { margin: 2pt 0; font-size: 8pt; line-height: 1.2; }
 }
 
 /* Field errors and scenario buttons */

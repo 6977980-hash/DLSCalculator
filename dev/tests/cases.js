@@ -95,6 +95,23 @@ cases.push({ fn: 'calc', p: { n: '20', r: '160', g: '245', c: '10', f: 't20ko' }
 cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', c: '8', f: 't20ko', x: '3-20-1' }, expect: { warn: 'Team 2 can face fewer than 10 overs, so under ICC rules there is no result unless the match was already decided.' } });
 cases.push({ fn: 'calc', p: { n: '50', r: '220', g: '245', c: '50', b: '10-2-35' }, expect: { warn: NO_RESULT } });
 cases.push({ fn: 't20', p: { n: '15', r: '130', l: '0', b: '3-1-11' }, expect: { allot: 24, warn: 'Team 2 can face fewer than 5 overs, so under ICC rules there is no result unless the match was already decided.' } });
+// Before the minimum overs there is no result, so no winner on par (audit F111).
+cases.push({ fn: 'calc', p: { n: '20', r: '168', g: '245', c: '20', f: 't20', b: '4-0-16' }, expect: { par: 26, ended: true, nr: true } });
+cases.push({ fn: 'calc', p: { n: '20', r: '168', g: '245', c: '20', f: 't20', b: '5-0-15' }, expect: { ended: true, nr: false } });
+cases.push({ fn: 'calc', p: { n: '20', r: '168', g: '245', c: '20', f: 't10', b: '4-0-16' }, expect: { par: 26, nr: false } });
+cases.push({ fn: 'live', p: { n: '20', r: '168', g: '245', f: 't20', x: '4-50-0' }, expect: { nr: false } });
+cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', c: '4', f: 't20', x: '4-10-2' }, expect: { nr: true } });
+cases.push({ fn: 'live', p: { n: '20', r: '160', g: '245', c: '4', f: 't20', x: '3-10-10' }, expect: { nr: true } });
+// Columns below the wickets already lost are null (audit F114).
+cases.push({ fn: 'calc', p: { n: '20', r: '168', g: '245', c: '20', f: 't20', b: '10-5-5' }, expect: { target: 137, nr: false } });
+cases.push({ fn: 'live', p: { n: '20', r: '168', g: '245', f: 't20', x: '5-40-1_10-82-4' }, expect: { target: 169 } });
+// All out in the run rate calculator (audit F115).
+cases.push({ fn: 'nrr.runRate', p: { u: 'c', n: '20', t: '181', r: '130', o: '16', k: '10' }, expect: { state: 'over', big: 'Lost', line: 'All out: short by 50 runs.' } });
+cases.push({ fn: 'nrr.runRate', p: { u: 'c', n: '20', t: '181', r: '180', o: '16', k: '10' }, expect: { big: 'Tied' } });
+cases.push({ fn: 'nrr.runRate', p: { u: 'c', n: '20', t: '181', r: '181', o: '16', k: '10' }, expect: { big: 'Won' } });
+cases.push({ fn: 'nrr.runRate', p: { u: 'f', n: '20', r: '130', o: '16', k: '10' }, expect: { big: '130', label: 'Final score' } });
+cases.push({ fn: 'nrr.runRate', p: { u: 'c', n: '20', t: '181', r: '130', o: '16', k: '4' }, expect: { state: 'on', big: '12.75' } });
+cases.push({ fn: 'nrr.runRate', p: { u: 'c', n: '20', t: '181', r: '130', o: '16', k: '11' }, expect: { err: 'Wickets lost must be a whole number from 0 to 10.' } });
 cases.push({ fn: 'live', p: { n: '40', r: '220', g: '245', c: '30', f: 'odi', x: '5-30-1' }, expect: { target: 186, warn: '' } });
 
 // Rain-reduced match: an all-out side counts the overs it was entitled to in that match (audit F2).

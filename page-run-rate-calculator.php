@@ -57,6 +57,9 @@ dlscalc_tool_page_open(
 			<label class="fld">Overs bowled so far
 				<input type="text" inputmode="decimal" name="o" value="<?php echo esc_attr( $dlscalc_in['o'] ); ?>" placeholder="e.g. 12.4" autocomplete="off">
 			</label>
+			<label class="fld">Wickets lost (optional)
+				<input type="text" inputmode="numeric" name="k" value="<?php echo esc_attr( $dlscalc_in['k'] ); ?>" placeholder="10 = all out" autocomplete="off">
+			</label>
 		</div>
 		<p class="hint">Write overs as 12.4 for 12 overs and 4 balls. The target is the runs needed to win: one more than the other side's score, or the DLS target after rain.</p>
 		<div data-submit><button type="submit" class="btn btn--green">Calculate</button></div>

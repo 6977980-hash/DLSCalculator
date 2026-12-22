@@ -12,6 +12,12 @@
  * no analytics cookies are set for them and Google receives only cookieless pings. If a consent
  * banner is added later, it should call gtag('consent', 'update', {...}) when a visitor agrees.
  *
+ * Calculator inputs, including team names, live in the address, so Google gets the page address and
+ * the same-site referrer without them (campaign tags stay), and the tools change the address with the
+ * browser's own replaceState so an edit is not a page view (audit F112). One automatic GA4 event
+ * still reads the real address: site search takes the NRR page's q (overs per side) for a search
+ * term. Switch it off in GA4: Admin > Data streams > Enhanced measurement > Site search.
+ *
  * The Privacy Policy (page-privacy-policy.php) describes this; change it in the same commit as
  * anything here.
  *
@@ -52,6 +58,8 @@ function dlscalc_analytics_tag() {
 <script>
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:<?php echo wp_json_encode( $regions ); ?>});
+(function(){var k=location.search.slice(1).split('&').filter(function(p){return /^(utm_[a-z_]+|gclid|gbraid|wbraid|dclid|srsltid|fbclid|msclkid)=/.test(p);}).join('&'),r=document.referrer;
+gtag('set',{page_location:location.origin+location.pathname+(k?'?'+k:''),page_referrer:r.indexOf(location.origin+'/')===0?r.split(/[?#]/)[0]:r});})();
 gtag('js',new Date());gtag('config',<?php echo wp_json_encode( $id ); ?>);
 addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=true;s.src=<?php echo wp_json_encode( 'https://www.googletagmanager.com/gtag/js?id=' . $id ); ?>;document.head.appendChild(s);},1500);});
 </script>

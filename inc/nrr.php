@@ -189,7 +189,8 @@ function dlscalc_nrr_calc( $p ) {
 	$nrr     = dlscalc_nrr_text( array( $rf, $bf, $ra, $ba ) );
 	$steps[] = 'Runs scored: ' . $rf . ' in ' . dlscalc_dls_overs( $bf ) . ' overs = ' . dlscalc_nrr_rate3( $rf, $bf ) . ' an over.';
 	$steps[] = 'Runs conceded: ' . $ra . ' in ' . dlscalc_dls_overs( $ba ) . ' overs = ' . dlscalc_nrr_rate3( $ra, $ba ) . ' an over.';
-	$steps[] = 'Net run rate = ' . dlscalc_nrr_rate3( $rf, $bf ) . ' − ' . dlscalc_nrr_rate3( $ra, $ba ) . ' = ' . $nrr . '.';
+	// Six decimals, so the subtraction adds up to the rounded answer on screen (audit F113).
+	$steps[] = 'Net run rate = ' . dlscalc_fxq( $rf * 6, $bf, 6 ) . ' − ' . dlscalc_fxq( $ra * 6, $ba, 6 ) . ' = ' . $nrr . ' to 3 decimals.';
 	return array(
 		'Q'       => $q,
 		'rows'    => $rows,
@@ -464,6 +465,8 @@ function dlscalc_nrr_solve( $p ) {
 		}
 	}
 	$steps[]      = 'Assumes ' . $me['name'] . ' makes exactly the runs shown. A bigger total or a quicker finish only helps.';
+	// Reached only when net run rate decides (audit F117).
+	$steps[]      = 'Exactly level on net run rate? The competition\'s own rules, such as head-to-head, decide, so this aims to finish above, not level.';
 	$res['steps'] = $steps;
 	return $res;
 }
@@ -496,6 +499,10 @@ function dlscalc_nrr_run_rate( $p ) {
 	if ( $b > $n ) {
 		return array( 'err' => 'Overs bowled cannot be more than ' . $nn . ' overs per side.' );
 	}
+	$k = dlscalc_dls_blank( $p['k'] ?? null ) ? 0 : dlscalc_dls_int( $p['k'] );
+	if ( is_nan( (float) $k ) || $k > 10 ) {
+		return array( 'err' => 'Wickets lost must be a whole number from 0 to 10.' );
+	}
 	$left    = $n - $b;
 	$crr     = $b > 0 ? $r * 6 / $b : 0;
 	$lines   = array();
@@ -522,6 +529,16 @@ function dlscalc_nrr_run_rate( $p ) {
 				'lines' => $lines,
 			);
 		}
+		if ( 10 === $k ) {
+			return array(
+				'mode'  => 'c',
+				'state' => 'over',
+				'label' => 'Result',
+				'big'   => 1 === $need ? 'Tied' : 'Lost',
+				'line'  => 1 === $need ? 'All out with the scores level.' : 'All out: short by ' . ( $need - 1 ) . ( 2 === $need ? ' run.' : ' runs.' ),
+				'lines' => $lines,
+			);
+		}
 		$rrr     = dlscalc_fxq( $need * 6, $left, 2 );
 		$lines[] = array( 'Runs needed', (string) $need );
 		$lines[] = array( 'Balls left', $left . ' (' . dlscalc_dls_overs( $left ) . ' overs)' );
@@ -544,6 +561,16 @@ function dlscalc_nrr_run_rate( $p ) {
 	}
 	if ( 0 === $b ) {
 		return array( 'err' => 'Enter at least one ball bowled to project the score.' );
+	}
+	if ( 10 === $k ) {
+		return array(
+			'mode'  => 'f',
+			'state' => 'over',
+			'label' => 'Final score',
+			'big'   => (string) $r,
+			'line'  => 'All out in ' . dlscalc_dls_overs( $b ) . ' overs',
+			'lines' => $lines,
+		);
 	}
 	$proj = function ( $rate ) use ( $r, $left ) {
 		return (string) (int) floor( $r + $rate * $left / 6 + 0.5 );

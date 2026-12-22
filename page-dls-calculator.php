@@ -30,7 +30,7 @@ $dlscalc_f    = isset( $dlscalc_fmts[ $dlscalc_in['f'] ] ) ? $dlscalc_in['f'] : 
 get_header();
 dlscalc_tool_page_open(
 	'DLS Calculator: Revised Target for Rain-Hit Matches',
-	'Work out the Duckworth-Lewis-Stern target for any rain-affected match, with as many stoppages as you need in either innings. Every result shows its full working, using the ICC Standard Edition table.'
+	'Work out the Duckworth-Lewis-Stern target for any rain-affected match, with up to 10 stoppages in either innings. Every result shows its full working, using the ICC Standard Edition table.'
 );
 dlscalc_par_sheet_head();
 dlscalc_dls_scenarios_html( $dlscalc_in );
