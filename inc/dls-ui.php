@@ -655,6 +655,59 @@ function dlscalc_live_headline( $r ) {
 }
 
 /**
+ * Words above the "If rain takes overs now" table (G1). Mirrors rainNote() in live-par.js.
+ *
+ * @param array $r Live result.
+ * @return string
+ */
+function dlscalc_live_rain_note( $r ) {
+	if ( ! empty( $r['err'] ) ) {
+		return 'Fix the inputs above to see the new targets.';
+	}
+	if ( empty( $r['rain'] ) ) {
+		return $r['log'] ? 'The chase is over, so rain can no longer change the target.' : 'Add Team 2\'s score above to see the new target for each number of overs rain could take from here.';
+	}
+	$rain = $r['rain'];
+	return 'From Team 2\'s latest score, ' . $rain['runs'] . '/' . $rain['w'] . ' after ' . dlscalc_dls_overs( $rain['at'] ) . ( 6 === (int) $rain['at'] ? ' over' : ' overs' ) . ': the new target if rain stops play now and the chase restarts with fewer overs.';
+}
+
+/**
+ * Rows of the "If rain takes overs now" table (G1). Same markup as rainRows() in live-par.js.
+ *
+ * @param array $r Live result.
+ * @return string
+ */
+function dlscalc_live_rain_rows( $r ) {
+	if ( ! empty( $r['err'] ) || empty( $r['rain'] ) ) {
+		return '';
+	}
+	$min  = dlscalc_dls_overs( $r['min'] );
+	$html = '';
+	foreach ( $r['rain']['rows'] as $row ) {
+		$html .= '<tr' . ( 'on' === $row['state'] ? '' : ' class="rain__' . $row['state'] . '"' ) . '><th scope="row">' . (int) $row['lost'] . '</th><td>' . (int) $row['target'] . '</td><td>' . esc_html( dlscalc_dls_overs( $row['allot'] ) ) . '</td>';
+		if ( 'nr' === $row['state'] ) {
+			$html .= '<td colspan="3">No result: under ' . esc_html( $min ) . ' overs</td>';
+		} elseif ( 'past' === $row['state'] ) {
+			$html .= '<td colspan="3">Already reached: Team 2 wins</td>';
+		} else {
+			$html .= '<td>' . (int) $row['need'] . '</td><td>' . (int) $row['left'] . '</td><td>' . esc_html( $row['rate'] ) . '</td>';
+		}
+		$html .= '</tr>';
+	}
+	$rest = $r['rain']['rest'];
+	$n    = abs( $rest['diff'] );
+	$runs = $n . ( 1 === $n ? ' run' : ' runs' );
+	if ( $rest['nr'] ) {
+		$say = 'no result, Team 2 must face at least ' . $min . ' overs';
+	} elseif ( 0 === $rest['diff'] ) {
+		$say = 'level, so the match is tied';
+	} else {
+		$say = 'Team ' . ( $rest['diff'] > 0 ? '2' : '1' ) . ' wins by ' . $runs;
+	}
+	return $html . '<tr class="rain__rest"><th scope="row">Rest of the match</th><td colspan="5">Par ' . (int) $rest['par'] . ': ' . esc_html( $say ) . '</td></tr>';
+}
+
+/**
  * Printable par sheet, top: lines for the scorers to fill in. Hidden on screen; the print styles
  * show it above the result, the working and the par table.
  */

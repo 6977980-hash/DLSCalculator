@@ -66,3 +66,8 @@
 @media print {
 	.tabs, [data-off] { display: none !important; }
 }
+/* Live tracker: "If rain takes overs now" (G1). */
+.rain .rain__nr th, .rain .rain__nr td { color: var(--muted); background: #f3f1ea; font-style: italic; }
+.rain .rain__past td { color: var(--green); font-weight: 600; }
+.rain .rain__rest th, .rain .rain__rest td { font-weight: 600; border-top: 2px solid var(--line-soft); }
+.rain abbr { text-decoration: none; }

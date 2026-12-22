@@ -143,6 +143,20 @@ dlscalc_par_sheet_head();
 	</aside>
 </div>
 
+<?php // What happens to the target if rain takes overs from here (ChatGPT review 5, G1). Screen only. ?>
+<section class="panel block noprint rain" id="rain-now" aria-labelledby="rain-title">
+	<h2 id="rain-title">If rain takes overs now</h2>
+	<p class="hint" data-out="rainnote"><?php echo esc_html( dlscalc_live_rain_note( $dlscalc_r ) ); ?></p>
+	<div class="table-wrap" data-out="rainwrap"<?php echo empty( $dlscalc_r['rain'] ) || $dlscalc_err ? ' hidden' : ''; ?>>
+		<table class="data data--num live">
+			<caption class="screen-reader-text">New target for each number of overs lost from Team 2's latest score</caption>
+			<thead><tr><th scope="col"><abbr title="Overs lost">Lost</abbr></th><th scope="col"><abbr title="New target">Target</abbr></th><th scope="col"><abbr title="Overs in the chase">Overs</abbr></th><th scope="col"><abbr title="Runs still needed">Need</abbr></th><th scope="col"><abbr title="Balls left">Balls</abbr></th><th scope="col"><abbr title="Run rate needed">Rate</abbr></th></tr></thead>
+			<tbody data-out="rainrows"><?php echo dlscalc_live_rain_rows( $dlscalc_r ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from whole numbers and escaped text. ?></tbody>
+		</table>
+	</div>
+	<p class="hint">Lost: overs taken by rain. Target and Overs: Team 2's new target and overs for the whole chase. Need, Balls and Rate: runs still needed, balls left and the run rate needed from the latest score. Each row assumes this is the only stoppage in the chase, with whole overs lost. "Already reached" means Team 2's score is at or past the new target, so Team 2 wins once that target is set. The umpires decide how many overs are lost.</p>
+</section>
+
 <section class="panel block">
 	<h2>How the par was worked out</h2>
 	<p class="hint">The target for the full chase, then the par if Team 2's innings ended at the latest score entry.</p>

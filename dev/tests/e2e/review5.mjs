@@ -28,7 +28,53 @@ const both = (name, path, check) => [false, true].map((js) => ({
 	}
 }));
 
+/** The "If rain takes overs now" table (G1), as PHP rendered it and after the scripts ran. */
+const rain = (name, path, check) => [false, true].map((js) => ({
+	name: `${name}, JavaScript ${js ? 'on' : 'off'}`,
+	context: { javaScriptEnabled: js },
+	run: async ({ ctx, base }) => {
+		const page = await ctx.newPage();
+		await page.goto(fresh(base + path), { waitUntil: 'load' });
+		check({
+			note: (await page.locator('[data-out="rainnote"]').textContent()).trim(),
+			shown: await page.locator('[data-out="rainwrap"]').isVisible(),
+			rows: (await page.locator('[data-out="rainrows"] tr').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim())
+		});
+	}
+}));
+
 export default [
+	...rain('live tracker: new target if rain takes overs now (G1)', '/live-dls-par-score/?n=20&r=168&g=245&f=t20&x=10-70-2', (o) => {
+		ok(o.shown, 'table shown');
+		ok(/70\/2 after 10 overs/.test(o.note), 'note: ' + o.note);
+		eq(o.rows.map((t) => t.split(' ').slice(0, 3).join(' ')).join(', '), '1 161 19, 2 153 18, 3 144 17, 4 136 16, 5 127 15, 6 118 14, 7 108 13, 8 98 12, 9 88 11, Rest of the', 'overs lost, target, overs');
+		eq(o.rows[0], '1 161 19 91 54 10.11', 'first row');
+		eq(o.rows[9], 'Rest of the match Par 76: Team 1 wins by 6 runs', 'last row');
+	}),
+	...rain('live tracker: rain rows under 5 overs and already reached (G1)', '/live-dls-par-score/?n=20&r=168&g=245&f=t20&x=1-5-0', (o) => {
+		eq(o.rows.map((t) => t.split(' ')[0]).join(','), '1,2,3,5,10,15,16,Rest', 'overs lost');
+		eq(o.rows[6].split(' ').slice(3).join(' '), 'No result: under 5 overs', 'no result row');
+		ok(/no result, Team 2 must face at least 5 overs/.test(o.rows[7]), 'rest row: ' + o.rows[7]);
+	}),
+	...rain('live tracker: rain table says when Team 2 already has the new target (G1)', '/live-dls-par-score/?n=20&r=120&g=245&f=t20&x=12-110-1', (o) => {
+		ok(/Already reached: Team 2 wins/.test(o.rows[1]), 'row 2: ' + o.rows[1]);
+	}),
+	...rain('live tracker: no rain table before a score entry (G1)', '/live-dls-par-score/?n=20&r=168&g=245&f=t20', (o) => {
+		ok(!o.shown, 'table hidden');
+		ok(/Add Team 2's score/.test(o.note), 'note: ' + o.note);
+	}),
+	{
+		name: 'live tracker: rain table follows a new score entry (G1)',
+		run: async ({ ctx, base }) => {
+			const page = await open(ctx, base + '/live-dls-par-score/?n=20&r=168&g=245&f=t20&x=10-70-2');
+			await page.locator('[data-add]').click();
+			await page.locator('.lrow').last().locator('[data-f="r"]').fill('80');
+			const note = (await page.locator('[data-out="rainnote"]').textContent()).trim();
+			ok(/80\/2 after 11 overs/.test(note), 'note: ' + note);
+			eq((await page.locator('[data-out="rainrows"] tr').count()), 9, 'rows (8 + rest)');
+			page.noErrors();
+		}
+	},
 	...both('dls calculator: chase ended before 5 overs is a no result (F111)', '/dls-calculator/?n=20&r=168&g=245&c=20&f=t20&b=4-0-16', (o) => {
 		eq(o.big, 'No result', 'headline');
 		ok(/4 of the 5 overs needed/.test(o.line), 'line: ' + o.line);
