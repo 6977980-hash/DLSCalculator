@@ -97,12 +97,13 @@ export default [
 		// The real gtag.js runs here; what it would send is answered on this machine, so nothing is counted.
 		name: 'analytics: one page view per visit, without calculator inputs (F112)',
 		run: async ({ ctx, base }) => {
-			const views = [];
+			const views = [], all = [];
 			await ctx.route(/googletagmanager\.com\/gtag/, (r) => r.continue());
 			await ctx.route(/\/g\/collect|google-analytics\.com|analytics\.google\.com/, (r) => {
-				const q = r.request(), all = new URL(q.url()).searchParams;
+				const q = r.request(), common = new URL(q.url()).searchParams;
+				all.push(decodeURIComponent(q.url() + ' ' + (q.postData() || '')));
 				for (const line of (q.postData() || '').split('\n')) {
-					const s = new URLSearchParams(line), get = (k) => s.get(k) || all.get(k) || '';
+					const s = new URLSearchParams(line), get = (k) => s.get(k) || common.get(k) || '';
 					if (get('en') === 'page_view') {
 						views.push(get('dl') + ' from ' + get('dr'));
 					}
@@ -117,8 +118,15 @@ export default [
 				await page.waitForTimeout(400);
 			}
 			ok(/r=97/.test(page.url()), 'address still follows the inputs');
+			// The WhatsApp link opens, but its message (score and result link) is not reported as a click.
+			await ctx.route(/wa\.me/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+			const [share] = await Promise.all([ctx.waitForEvent('page'), page.locator('[data-out="wa"]').click()]);
+			ok(/wa\.me/.test(share.url()) || await share.waitForURL(/wa\.me/).then(() => true), 'WhatsApp link opens');
+			await share.close();
+			await page.bringToFront();
 			await page.waitForTimeout(6000);
 			eq(views.join(' | '), base + '/run-rate-calculator/?utm_source=test from ', 'page views');
+			ok(!/r=97|wa\.me/.test(all.join(' ')), 'no inputs in any analytics hit');
 		}
 	}
 ];
