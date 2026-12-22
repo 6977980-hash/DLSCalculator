@@ -14,9 +14,10 @@
  *
  * Calculator inputs, including team names, live in the address, so Google gets the page address and
  * the same-site referrer without them (campaign tags stay), and the tools change the address with the
- * browser's own replaceState so an edit is not a page view (audit F112). One automatic GA4 event
- * still reads the real address: site search takes the NRR page's q (overs per side) for a search
- * term. Switch it off in GA4: Admin > Data streams > Enhanced measurement > Site search.
+ * browser's own replaceState so an edit is not a page view (audit F112). Clicks on a WhatsApp share
+ * link are kept from GA4's outbound click event, which would send the whole message with its result
+ * link; the link itself still opens. GA4's Site search event reads the NRR page's q (overs per side)
+ * as a search term, so it is switched off in GA4 (Admin > Data streams > Enhanced measurement).
  *
  * The Privacy Policy (page-privacy-policy.php) describes this; change it in the same commit as
  * anything here.
@@ -61,6 +62,7 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
 (function(){var k=location.search.slice(1).split('&').filter(function(p){return /^(utm_[a-z_]+|gclid|gbraid|wbraid|dclid|srsltid|fbclid|msclkid)=/.test(p);}).join('&'),r=document.referrer;
 gtag('set',{page_location:location.origin+location.pathname+(k?'?'+k:''),page_referrer:r.indexOf(location.origin+'/')===0?r.split(/[?#]/)[0]:r});})();
 gtag('js',new Date());gtag('config',<?php echo wp_json_encode( $id ); ?>);
+['click','auxclick'].forEach(function(t){addEventListener(t,function(e){if(e.target.closest&&e.target.closest('a[href^="https://wa.me/"]'))e.stopPropagation();},true);});
 addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=true;s.src=<?php echo wp_json_encode( 'https://www.googletagmanager.com/gtag/js?id=' . $id ); ?>;document.head.appendChild(s);},1500);});
 </script>
 	<?php
