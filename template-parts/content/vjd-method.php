@@ -1,7 +1,7 @@
 <?php
 /**
  * VJD method guide (/vjd-method/). Owns "vjd method", "vjd method in cricket", "vjd vs dls" and
- * "jayadevan method". No VJD calculator: the only published VJD table is the 2002 version, and the
+ * "jayadevan method", "vjd method in vijay hazare trophy" (#vijay-hazare). No VJD calculator: the only published VJD table is the 2002 version, and the
  * BCCI's current version is not published. Facts were checked against the sources listed below.
  *
  * @package DLSCalc
@@ -47,10 +47,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 <p>The older Duckworth-Lewis (D/L) method was the one VJD was first compared with. The <a href="<?php echo esc_url( dlscalc_page_url( 'dls-method' ) ); ?>">DLS method guide</a> explains how D/L became DLS in 2014 and how resources work.</p>
 
 <h2 id="where-used">Where is the VJD method used?</h2>
-<p>The BCCI has used VJD in Indian domestic cricket since 2007, after Sunil Gavaskar recommended it. Match reports show it still deciding domestic matches: the 2021-22 Vijay Hazare Trophy final and a Vijay Hazare Trophy quarter-final in January 2026.</p>
+<p>The BCCI has used VJD in Indian domestic cricket since 2007, after Sunil Gavaskar recommended it. Match reports show it still deciding domestic matches, including <a href="#vijay-hazare">two in the 2026-27 Vijay Hazare Trophy</a>.</p>
 <p>International matches use DLS under the ICC playing conditions, and the IPL uses DLS under its own playing conditions. Reports in 2010 said VJD would be used in the IPL, but that never happened.</p>
 
-<h2 id="famous-matches">Which matches were decided by the VJD method?</h2>
+<h2 id="vijay-hazare">How is the VJD method used in the Vijay Hazare Trophy?</h2>
+<p>The Vijay Hazare Trophy is India's domestic 50-over tournament, and it uses VJD, not DLS, when rain or bad light cuts a match short. If the chase cannot be finished, the chasing team's score is compared with the VJD par score at that point. In December 2026 two matches in Ranchi ended that way within four days, both because of bad light:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="2026-27 Vijay Hazare Trophy matches decided by VJD">
+<table class="data">
+	<caption>2026-27 Vijay Hazare Trophy: group matches decided by VJD, with the DLS par for comparison</caption>
+	<thead><tr><th scope="col">Match</th><th scope="col">Team 1</th><th scope="col">Chase when play stopped</th><th scope="col">VJD par</th><th scope="col">Result</th><th scope="col">DLS par (our calculator)</th></tr></thead>
+	<tbody>
+		<tr><th scope="row">Karnataka v Bengal, 16 December 2026</th><td>Bengal 355/7</td><td>Karnataka 348/8 after 49 overs</td><td>347</td><td>Karnataka won by 1 run</td><td>343</td></tr>
+		<tr><th scope="row">Kerala v Tripura, 19 December 2026</th><td>Kerala 237/8</td><td>Tripura 223/9 after 47 overs</td><td>230</td><td>Kerala won by 7 runs</td><td>227</td></tr>
+	</tbody>
+</table>
+</div>
+<p>The VJD par is one run below the revised target on the scorecard (348 and 231). Our DLS calculator (Standard Edition) picks the same winners: Karnataka were 5 runs ahead of its par and Tripura 4 short.</p>
+
+<h2 id="famous-matches">Which other matches were decided by the VJD method?</h2>
 <ul>
 	<li><strong>Vijay Hazare Trophy final, December 2021:</strong> Tamil Nadu made 314. Himachal Pradesh were 299 for 4 after 47.3 overs when bad light stopped play, and won by 11 runs on VJD, their first title.</li>
 	<li><strong>Vijay Hazare Trophy quarter-final, January 2026:</strong> Uttar Pradesh made 310 for 8. Saurashtra were 238 for 3 after 40.1 overs when rain stopped play, and won by 17 runs on VJD.</li>
@@ -62,6 +76,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <h2 id="vjd-calculator">Is there a VJD calculator?</h2>
 <p>Not on this site, on purpose. The only complete VJD table that has been published is the one in Jayadevan's 2002 paper, and he noted it could change. The version the BCCI uses today, including the T20 version, has not been published in full, so a calculator built from the 2002 table would not reliably match official targets. We will only add one if a current table is published.</p>
+<p>For a match that uses VJD, the tool to look for is the VJD app from <a href="https://vjd.sportecindia.com" rel="noopener">Sportec India</a>, for Android and iPhone. Its makers say one version is for cricket associations and a paid one, VJD Pro, is open to everyone.</p>
 <p>For any match played under ICC rules, and for local matches that follow them, use the <a href="<?php echo esc_url( dlscalc_page_url( 'dls-calculator' ) ); ?>">DLS calculator</a> or the <a href="<?php echo esc_url( dlscalc_page_url( 'dls-target-calculator-t20' ) ); ?>">T20 DLS target calculator</a>.</p>
 
 <h2 id="faq">VJD method FAQ</h2>
@@ -76,6 +91,8 @@ dlscalc_sources_html(
 		array( 'The Daily Star (AFP): Jayadevan on the ICC decision, May 2012', 'https://www.thedailystar.net/node/939373' ),
 		array( 'The Quint: Himachal Pradesh beat Tamil Nadu on VJD to win the Vijay Hazare Trophy, December 2021', 'https://thequint.com/sports/cricket/vijay-hazare-trophy-himachal-defeat-tamil-nadu-by-11-runs-to-win-first-title' ),
 		array( 'Outlook: Saurashtra beat Uttar Pradesh on VJD, Vijay Hazare Trophy quarter-final, January 2026', 'https://www.outlookindia.com/sports/cricket/uttar-pradesh-vs-saurashtra-live-streaming-vijay-hazare-trophy-2025-26-elite-2nd-quarterfinal-toss-playing-xis-result' ),
+		array( 'ESPNcricinfo: Vijay Hazare Trophy 2026-27 results (Karnataka v Bengal, Kerala v Tripura)', 'https://www.cricinfo.com/series/vijay-hazare-trophy-2026-27-1546523/match-schedule-fixtures-and-results' ),
+		array( 'myKhel: Kerala beat Tripura by seven runs under VJD, December 2026', 'https://www.mykhel.com/cricket/vijay-hazare-trophy-kerala-beat-tripura-by-seven-runs-under-vjd-method-to-register-third-straight-w-462443.html' ),
 	)
 );
 ?>

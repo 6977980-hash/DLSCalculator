@@ -25,8 +25,6 @@ function dlscalc_content_dates() {
 	$f74 = '2026-10-20 16:00';
 	// ChatGPT review 4, F106-F110 (22 Oct 2026): real-match list, home independence line, NRR real-tournament check, FAQ openers.
 	$f106 = '2026-10-22 10:45';
-	// Search Console follow-up (28 Oct 2026): VJD full form up top, IPL section on the DLS method guide.
-	$gsc = '2026-10-28 19:00';
 	// Search Console updates U1-U6 (1 Nov 2026): tracker title, par table description, T20 chart, IPL/World Cup NRR, app FAQ, today's match.
 	$u16 = '2026-11-01 18:40';
 	// Search Console audit 10 Nov 2026: par table live-tracker line and plain-words box, 7 Nov 2026 ODI added to the real-match checks.
@@ -35,6 +33,8 @@ function dlscalc_content_dates() {
 	$f111 = '2026-12-22 20:30';
 	// ChatGPT review 5, G1 (22 Dec 2026): "If rain takes overs now" table on the live tracker.
 	$g1 = '2026-12-22 19:54';
+	// Search Console audit 31 Dec 2026: Vijay Hazare Trophy section on the VJD guide.
+	$vht = '2026-12-31 20:00';
 	return array(
 		'home'                       => $g10,
 		'dls-calculator'             => $f111,
@@ -47,7 +47,7 @@ function dlscalc_content_dates() {
 		'live-dls-par-score'         => $g1,
 		'dls-method'                 => $g10,
 		'how-to-calculate-nrr'       => $u16,
-		'vjd-method'                 => $gsc,
+		'vjd-method'                 => $vht,
 		'about'                      => $f111,
 		'contact'                    => '2026-10-19',
 		'privacy-policy'             => $f111,
@@ -288,7 +288,7 @@ function dlscalc_faqs( $slug ) {
 		),
 		'vjd-method'                 => array(
 			array( 'What is the full form of VJD in cricket?', 'VJD stands for V. Jayadevan, the Indian engineer from Thrissur, Kerala, who created the method. It is also called the Jayadevan system.' ),
-			array( 'Is the VJD method still used?', 'Yes, in BCCI domestic cricket in India. Match reports show Vijay Hazare Trophy matches decided by VJD, including a quarter-final in January 2026. International matches and the IPL use DLS.' ),
+			array( 'Is the VJD method still used?', 'Yes, in BCCI domestic cricket in India. Match reports show Vijay Hazare Trophy matches decided by VJD, including two group matches in December 2026. International matches and the IPL use DLS.' ),
 			array( 'Which is better, VJD or DLS?', 'Neither has been shown to be clearly better in every situation. The ICC reviewed VJD in 2012 and kept Duckworth-Lewis, while the BCCI has kept VJD for its domestic matches.' ),
 			array( 'Is VJD used in the IPL?', 'No. The IPL sets its own playing conditions and uses the DLS method for rain-affected matches, even though reports in 2010 suggested VJD would be tried.' ),
 			array( 'How does VJD treat wickets?', 'Wickets count for the overs a team has already played, through the normal curve. For the overs still to come after an interruption, the target curve is used, and it does not depend on wickets.' ),
