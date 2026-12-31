@@ -83,3 +83,7 @@ From the live Search Console check (`/mnt/project-files/analytics/gsc-new-search
 - U4 `/how-to-calculate-nrr/` H2 "How is NRR calculated in the IPL and the World Cup?" (`#ipl-world-cup`) owns **nrr in ipl, how nrr is calculated in world cup**. Qualification scenarios stay with `/net-run-rate-calculator/`.
 - U5 `/dls-calculator/` FAQ "Is there a DLS calculator app?" (dls calculator app).
 - U6 `/live-dls-par-score/` "today's match" paragraph (dls par score today match).
+
+## Search Console audit, 31 December 2026
+
+- `/vjd-method/` H2 "How is the VJD method used in the Vijay Hazare Trophy?" (`#vijay-hazare`) owns **vjd method in vijay hazare trophy**. On the 16 December 2026 match day the page had 17 Google impressions at position 3 and Bing had 160 in two days. Title and H1 unchanged.
